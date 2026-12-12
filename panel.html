@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Codex Chats</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: var(--background,light-dark(#fff,#1b1e22));
+  --ink: var(--foreground,light-dark(#202529,#eef2f5));
+  --sub: var(--muted-foreground,light-dark(#616c76,#aab4be));
+  --line: var(--border,light-dark(#e2e6e8,#3b4046));
+  --soft: var(--secondary,light-dark(#f4f6f8,#272b31));
+  --action: light-dark(#086856,#8ee1cb);
+  --tint: light-dark(#e7f5ef,#193f37);
+  --alert: light-dark(#a33b16,#ffb28e);
+  --alert-bg: light-dark(#fff1e9,#442c21);
+  font: 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
+}
+:root.dark { color-scheme: dark }
+:root.light { color-scheme: light }
+* { box-sizing: border-box }
+[hidden] { display:none !important }
+body { margin:0; color:var(--ink); background:var(--bg); overflow-wrap:anywhere }
+#ptmod-codex { max-width:640px; margin:auto; padding:16px; min-width:0 }
+p,h1,h2,h3 { margin:0 }
+h1 { font-size:16px; letter-spacing:-.35px; font-weight:var(--agy-fw-semibold,630) }
+h2 { font-size:18px; line-height:1.4; font-weight:var(--agy-fw-semibold,630); margin:10px 0 4px }
+label,h3 { font-size:13px; font-weight:var(--agy-fw-medium,550) }
+small,time,.ptmod-sub { font-size:12px; color:var(--sub); font-variant-numeric:tabular-nums }
+svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none }
+button,input,textarea,select {
+  min-width:0; border-radius:9px; font:inherit; font-size:13px;
+  color:inherit; background:var(--bg); border:1px solid var(--line); margin:0;
+}
+button,.ptmod-row,header,.ptmod-inline { display:flex; gap:7px; align-items:center; min-width:0 }
+.ptmod-row,header { justify-content:space-between; flex-wrap:wrap }
+header { gap:9px; margin-bottom:15px }
+header svg { width:19px; height:19px }
+button { justify-content:center; cursor:pointer; padding:7px 10px; font-weight:var(--agy-fw-medium,510) }
+button:not(:disabled):hover { background:var(--soft) }
+button:disabled { opacity:.55; cursor:default }
+button.ptmod-primary { background:var(--action); border-color:var(--action); color:var(--bg) }
+button.ptmod-primary:not(:disabled):hover { background:var(--action); opacity:.86 }
+button.ptmod-link { color:var(--sub); border:0; padding:4px; background:transparent }
+button.ptmod-link:not(:disabled):hover { color:var(--action) }
+:focus-visible { outline:2px solid var(--action); outline-offset:1px }
+input,textarea,select { padding:8px 10px; width:100% }
+textarea { min-height:94px; resize:vertical; line-height:1.6; display:block }
+input::placeholder,textarea::placeholder { color:var(--sub) }
+#new { padding:5px 9px; font-size:12px; gap:4px }
+#new svg { width:15px; height:15px }
+#local { color:var(--action); background:var(--tint); border-radius:12px; padding:2px 7px; font-size:11px }
+#lookup { border-bottom:1px solid var(--line); margin-bottom:5px }
+.ptmod-search { position:relative; flex:1; min-width:0 }
+.ptmod-search svg { position:absolute; top:50%; transform:translateY(-50%); left:10px; color:var(--sub); pointer-events:none }
+#query { padding-left:32px; background:var(--soft); border-color:transparent }
+#search { flex:none }
+#section { width:auto; max-width:67%; padding:5px 3px; border:0; font-size:12px }
+#filters { margin:8px 0; gap:4px }
+.ptmod-chat {
+  display:grid; grid-template-columns:minmax(0,1fr) auto 14px; gap:3px 8px;
+  width:100%; justify-content:stretch; text-align:left; padding:10px 6px; border:0;
+}
+.ptmod-chat span,.ptmod-chat small { overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.ptmod-chat span { font-size:14px; font-weight:var(--agy-fw-medium,550) }
+.ptmod-chat small { grid-column:1/3; font-weight:400 }
+.ptmod-chat time { font-size:11px; white-space:nowrap }
+.ptmod-chat svg { grid-column:3; grid-row:1/3; color:var(--sub); width:14px }
+.ptmod-empty { padding:24px 10px; text-align:center; color:var(--sub); font-size:13px }
+#more { width:100%; margin:10px 0 0 }
+#back { margin-left:-4px }
+#actions { margin-top:14px; flex-wrap:wrap }
+#actions button { white-space:nowrap; flex:1; padding-inline:7px }
+#sameFolder { margin:8px 0 0; color:var(--action); padding-inline:0 }
+#replyBlock,#compose,#review { border-top:1px solid var(--line); padding-top:14px; margin-top:14px }
+#reply,#previewText,#status { white-space:pre-wrap; line-height:1.65; font-size:13px; user-select:text; border-radius:10px }
+#reply,#previewText { background:var(--soft); padding:11px 12px; margin:8px 0 0 }
+#reply { overflow:auto; max-height:300px }
+#fields input { margin:5px 0 12px }
+#cwd { font:12px/1.6 ui-monospace,monospace }
+#message { margin:6px 0 8px }
+#guard { flex:1; min-width:130px }
+#counter.ptmod-over { color:var(--alert) }
+#review h3 { color:var(--action) }
+#previewTarget { font-weight:600; margin:6px 0 3px }
+#previewMeta { white-space:pre-line }
+#review p.ptmod-sub { margin:10px 0 }
+#status:not(:empty) { margin-top:12px; background:var(--tint); color:var(--action); padding:9px 11px }
+#status.ptmod-error { color:var(--alert); background:var(--alert-bg) }
+@media (max-width:315px) {
+  #ptmod-codex { padding:11px }
+  #local { display:none }
+  #actions button { flex-basis:100% }
+  #section { max-width:100% }
+  #review button { flex:auto }
+}
+@media (max-width:245px) {
+  .ptmod-chat { grid-template-columns:minmax(0,1fr) 14px }
+  .ptmod-chat time { display:none }
+  .ptmod-chat small { grid-column:1 }
+  .ptmod-chat svg { grid-column:2 }
+}
+</style>
+</head>
+<body>
+<main id="ptmod-codex" data-agy-ext-root="ptmod-codex">
+  <header>
+    <div class="ptmod-inline">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a4 4 0 0 1-4 4H9l-6 4V6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="m8 7 3 3-3 3m5 0h3"/></svg>
+      <h1 data-en="Codex Chats" data-zh="Codex 对话"></h1>
+      <span id="local" data-en="Local" data-zh="本机"></span>
+    </div>
+    <button id="new" class="ptmod-primary" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span data-en="New chat" data-zh="新建对话"></span>
+    </button>
+  </header>
+  <section id="list">
+    <form id="lookup">
+      <div class="ptmod-inline">
+        <div class="ptmod-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+          <input type="search" id="query" maxlength="160" autocomplete="off" disabled>
+        </div>
+        <button id="search" type="submit" data-en="Search" data-zh="搜索" disabled></button>
+      </div>
+      <div class="ptmod-row" id="filters">
+        <select id="section" disabled><option value="" data-en="All sections" data-zh="全部分区"></option></select>
+        <small id="summary"></small>
+      </div>
+    </form>
+    <div id="chats"></div>
+    <button id="more" data-en="Load more" data-zh="加载更多" hidden></button>
+  </section>
+  <section id="detail" hidden>
+    <div class="ptmod-row">
+      <button id="back" class="ptmod-link">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+        <span id="backLabel"></span>
+      </button>
+      <time id="targetTime"></time>
+    </div>
+    <h2 id="target" dir="auto"></h2>
+    <div id="targetMeta" class="ptmod-sub" dir="auto"></div>
+    <div id="existing">
+      <div id="actions" class="ptmod-inline">
+        <button id="open">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M21 3 11 13M10 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5"/></svg>
+          <span data-en="Open in Codex" data-zh="在 Codex 打开"></span>
+        </button>
+        <button id="read">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/></svg>
+          <span id="readLabel"></span>
+        </button>
+      </div>
+      <button id="sameFolder" class="ptmod-link">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M12 11v5m-2.5-2.5h5"/></svg>
+        <span data-en="New chat in this folder" data-zh="在同一目录新建对话"></span>
+      </button>
+      <div id="replyBlock" hidden>
+        <div class="ptmod-row">
+          <h3 data-en="Latest reply" data-zh="最近回复"></h3>
+          <small id="asOf"></small>
+        </div>
+        <div id="reply" dir="auto"></div>
+      </div>
+    </div>
+    <div id="compose">
+      <div id="fields" hidden>
+        <label for="cwd" data-en="Local folder" data-zh="本机目录"></label>
+        <input id="cwd" autocomplete="off" dir="ltr" spellcheck="false" placeholder="/Users/demo/Projects/example">
+        <label for="title" data-en="Chat title" data-zh="对话标题"></label>
+        <input id="title" autocomplete="off" maxlength="60" dir="auto">
+      </div>
+      <div class="ptmod-row">
+        <label id="messageLabel" for="message"></label>
+        <small id="counter"></small>
+      </div>
+      <textarea id="message" rows="4" dir="auto" autocomplete="off" aria-describedby="counter guard"></textarea>
+      <div class="ptmod-row">
+        <small id="guard"></small>
+        <button id="send" class="ptmod-primary" disabled></button>
+      </div>
+    </div>
+    <div id="review" hidden>
+      <h3 id="previewHeading"></h3>
+      <p id="previewTarget" dir="auto"></p>
+      <div class="ptmod-sub" id="previewMeta" dir="auto"></div>
+      <div id="previewText" dir="auto"></div>
+      <p class="ptmod-sub" data-en="Check the details in the Mac confirmation dialog before approving." data-zh="下一步会在 Mac 上弹窗，请核对目标和内容后再确认。"></p>
+      <div class="ptmod-row">
+        <button id="cancel" data-en="Edit" data-zh="返回编辑"></button>
+        <button id="confirm" class="ptmod-primary"></button>
+      </div>
+    </div>
+  </section>
+  <div role="status" id="status" aria-live="polite"></div>
+</main>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const show = (id, visible) => { $(id).hidden = !visible };
+const element = (tag, text, className) => {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (className) el.className = className;
+  return el;
+};
+let chinese;
+const t = (en, zh) => chinese ? zh : en;
+function localize(locale) {
+  chinese = /^zh/i.test(locale || navigator.language);
+  document.documentElement.lang = t('en', 'zh-CN');
+  for (const el of document.querySelectorAll('[data-en]')) el.textContent = t(el.dataset.en, el.dataset.zh);
+  document.title = t('Codex Chats', 'Codex 对话');
+  $('query').placeholder = t('Search local chats', '搜索本机对话');
+  $('query').setAttribute('aria-label', $('query').placeholder);
+  $('section').setAttribute('aria-label', t('Filter by section', '按分区筛选'));
+  $('title').placeholder = t('Up to 60 characters', '最多 60 字');
+  $('read').title = t('After approval on your Mac, the reply will appear in Antigravity.', '在 Mac 上确认后，回复会显示在 Antigravity 中。');
+}
+function theme(value) {
+  document.documentElement.classList.toggle('dark', value === 'dark');
+  document.documentElement.classList.toggle('light', value === 'light');
+}
+const note = (text = '', error = false) => {
+  $('status').textContent = text;
+  $('status').classList.toggle('ptmod-error', error);
+};
+const nowLabel = sec => {
+  if (!Number.isFinite(sec) || sec <= 0) return '';
+  const d = new Date(sec * 1000), now = new Date();
+  if (!Number.isFinite(d.getTime())) return '';
+  const locale = document.documentElement.lang;
+  return d.toDateString() === now.toDateString()
+    ? d.toLocaleTimeString(locale, {hour:'2-digit', minute:'2-digit', hour12:false})
+    : d.toLocaleDateString(locale, {month:'short', day:'numeric', ...(d.getFullYear() !== now.getFullYear() ? {year:'numeric'} : {})});
+};
+const title = it => it.title || t('Untitled chat', '未命名对话');
+const identity = it => [it.section, it.folder, it.id.slice(-8)].filter(Boolean).join(' · ');
+const unknown = () => t('Result unknown. Check Codex before trying again to avoid duplicates.', '结果未知，请先检查 Codex，避免重复操作。');
+const writing = name => name === 'send_to_chat' || name === 'create_chat';
+const pending = new Map(), drafts = new Map();
+let serial = 0, active = false, closed = false, busy = '', received = false;
+let items = [], filters = {}, next = null, target = null, creating = false, preview = null;
+const post = message => window.parent.postMessage({jsonrpc:'2.0', ...message}, '*');
+function rpc(method, params, timeout = 45000) {
+  return new Promise((resolve, reject) => {
+    const id = ++serial;
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(Error(writing(params.name) ? unknown() : t('Request timed out. Please try again.', '请求超时，请重试。')));
+    }, timeout);
+    pending.set(id, msg => {
+      clearTimeout(timer);
+      if (msg.error) reject(Error(writing(params.name) ? unknown() : msg.error.message || t('Host error.', '宿主请求失败。')));
+      else resolve(msg.result);
+    });
+    post({id, method, params});
+  });
+}
+function dataOf(result, name) {
+  if (result?.isError) throw Error(result.content?.[0]?.text || t('Request failed.', '请求失败。'));
+  if (!result?.structuredContent) throw Error(writing(name) ? unknown() : t('Missing tool result.', '未收到工具结果。'));
+  const data = result.structuredContent;
+  const paths = result._meta?.['codex-chats/paths'];
+  if (paths && Array.isArray(data.items)) {
+    return {...data, items:data.items.map(item => {
+      const path = paths[item?.id];
+      return typeof path === 'string' ? {...item, cwd:path} : item;
+    })};
+  }
+  return data;
+}
+async function tool(name, args) {
+  const timeout = writing(name) ? 180000 : name === 'last_reply' ? 120000 : 45000;
+  return dataOf(await rpc('tools/call', {name, arguments:args}, timeout), name);
+}
+const draftKey = () => creating ? 'new:' + (target?.id || '') : target?.id;
+function draft() {
+  const message = $('message').value;
+  return creating ? {cwd:$('cwd').value, title:$('title').value, message} : {threadId:target?.id, message};
+}
+const forbidden = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u;
+function validation(d) {
+  if (creating) {
+    if (!d.cwd.startsWith('/') || forbidden.test(d.cwd)) return t('Enter an absolute path on your Mac.', '请输入 Mac 上的绝对路径。');
+    if (d.cwd.length > 1024) return t('Paths are limited to 1,024 characters.', '路径最多 1024 字。');
+    if (!d.title.trim() || d.title.length > 60 || forbidden.test(d.title)) return t('Enter a title of up to 60 characters.', '请输入 60 字以内的标题。');
+  }
+  if (d.message.length > 600 || d.message.split('\n').length > 12) return t('Use up to 600 characters and 12 lines.', '消息最多 600 字、12 行。');
+  if (forbidden.test(d.message.replaceAll('\n', ''))) return t('Remove invisible control characters.', '请移除不可见的控制字符。');
+  return '';
+}
+function controls() {
+  if (closed) return;
+  const locked = !active || !!busy;
+  for (const el of document.querySelectorAll('button,select,input,textarea')) el.disabled = locked;
+  // Never silently truncate a pasted prompt. Block preview until it fits.
+  const value = draft(), error = validation(value);
+  const lines = value.message.split('\n').length;
+  $('counter').textContent = value.message.length + '/600 · ' + lines + '/12' + t(' lines', ' 行');
+  $('counter').classList.toggle('ptmod-over', value.message.length > 600 || lines > 12);
+  $('guard').textContent = error || t('Requires confirmation on your Mac.', '需在 Mac 上确认。');
+  $('send').disabled = locked || !!error || !value.message.trim();
+  $('confirm').textContent = writing(busy) ? t('Waiting for Mac…', '等待 Mac 确认…') : t('Confirm on Mac', '请求本机确认');
+  $('search').textContent = busy === 'find_chats' ? t('Searching…', '搜索中…') : t('Search', '搜索');
+}
+function renderList(data, append = false) {
+  if (!Array.isArray(data?.items)) throw Error(t('Missing chat list.', '未收到对话列表。'));
+  const sel = $('section');
+  if (Array.isArray(data.sections) && (!append || data.sections.length)) {
+    sel.replaceChildren(new Option(t('All sections', '全部分区'), ''));
+    for (const s of data.sections) if (s?.id) sel.add(new Option(s.name || s.id, s.id));
+    sel.value = filters.sectionId || '';
+    if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+  }
+  const map = new Map(append ? items.map(it => [it.id, it]) : []);
+  for (const it of data.items) if (typeof it?.id === 'string' && it.id) map.set(it.id, it);
+  items = [...map.values()];
+  next = data.nextCursor || null;
+  $('summary').textContent = t(items.length + ' shown', '已列出 ' + items.length + ' 条');
+  $('chats').replaceChildren();
+  for (const it of items) {
+    const b = element('button', '', 'ptmod-chat');
+    b.dataset.id = it.id;
+    b.title = [title(it), it.cwd, it.id].filter(Boolean).join('\n');
+    const name = element('span', title(it));
+    name.dir = 'auto';
+    const arrow = $('back').querySelector('svg').cloneNode(true);
+    arrow.style.transform = 'rotate(180deg)';
+    b.append(name, element('time', nowLabel(it.updatedAt)), element('small', identity(it)), arrow);
+    b.onclick = () => { if (active && !busy) detail(it) };
+    $('chats').append(b);
+  }
+  if (!items.length) $('chats').append(element('div', next
+    ? t('No matches on this page. Try loading more.', '本页没有匹配项，可加载下一页。')
+    : t('No matches. Try another search or section.', '暂无匹配对话，请试试其他关键词或分区。'), 'ptmod-empty'));
+  show('more', !!next);
+  note();
+}
+async function find(append = false) {
+  if (!active || busy || target || creating) return;
+  received = true;
+  const args = append ? {...filters, cursor:next} : {};
+  if (!append) {
+    if ($('query').value.trim()) args.query = $('query').value.trim();
+    if ($('section').value) args.sectionId = $('section').value;
+  }
+  busy = 'find_chats';
+  controls();
+  note();
+  try {
+    const data = await tool(busy, args);
+    if (closed) return;
+    if (!append) filters = args;
+    renderList(data, append);
+  } catch (err) {
+    if (closed) return;
+    $('query').value = filters.query || '';
+    $('section').value = filters.sectionId || '';
+    note(err.message, true);
+  } finally { busy = ''; controls() }
+}
+function edit() {
+  preview = null;
+  show('review', false);
+  show('compose', true);
+  show('existing', !creating);
+  show('back', true);
+  for (const id of ['previewTarget','previewText','previewMeta']) $(id).textContent = '';
+  controls();
+}
+function detail(it, create = false) {
+  target = it;
+  creating = create;
+  show('new', false);
+  show('list', false);
+  show('detail', true);
+  show('replyBlock', false);
+  show('fields', create);
+  $('sameFolder').querySelector('span').textContent = it?.cwd?.startsWith('/')
+    ? t('New chat in this folder', '在同一目录新建对话')
+    : t('New chat in a folder…', '填写目录并新建对话…');
+  $('backLabel').textContent = create && it ? t('Back to chat', '返回原对话') : t('All chats', '返回列表');
+  $('targetTime').textContent = create ? '' : nowLabel(it.updatedAt);
+  $('target').textContent = create ? t('New Codex chat', '新建 Codex 对话') : title(it);
+  $('targetMeta').textContent = create
+    ? t('Start a separate chat with its own history.', '独立新对话，不继承原对话内容。')
+    : identity(it);
+  $('targetMeta').title = it?.cwd || '';
+  $('reply').textContent = '';
+  $('readLabel').textContent = t('Latest reply', '读取最近回复');
+  const saved = drafts.get(draftKey());
+  $('cwd').value = create ? saved?.cwd ?? it?.cwd ?? '' : '';
+  $('title').value = saved?.title || '';
+  $('message').value = saved?.message || '';
+  $('message').placeholder = create
+    ? t('Describe the goal, progress and next step…', '写清目标、已有进展和下一步…')
+    : t('Write a message to this chat…', '给选中的对话留言…');
+  $('messageLabel').textContent = create ? t('First message', '首条消息') : t('Continue chat', '在原对话中继续');
+  $('send').textContent = create ? t('Preview chat', '预览新对话') : t('Preview', '预览发送');
+  edit();
+  note();
+  window.scrollTo(0, 0);
+  if (!busy) $(create ? ($('cwd').value ? 'title' : 'cwd') : 'back').focus({preventScroll:true});
+}
+$('back').onclick = () => {
+  if (busy || preview) return;
+  if (creating && target) return detail(target);
+  const ref = target?.id;
+  target = null;
+  creating = false;
+  for (const id of ['cwd','title','message']) $(id).value = '';
+  $('reply').textContent = '';
+  show('new', true);
+  show('detail', false);
+  show('list', true);
+  note();
+  controls();
+  const previous = [...$('chats').children].find(b => b.dataset.id === ref);
+  (previous || $('new')).focus();
+  if (!received) find();
+};
+$('lookup').onsubmit = event => { event.preventDefault(); find() };
+$('section').onchange = () => find();
+$('more').onclick = () => find(true);
+$('new').onclick = () => detail(null, true);
+$('sameFolder').onclick = () => detail(target, true);
+for (const id of ['cwd','title','message']) $(id).oninput = () => {
+  if (!active || busy || preview || (!target && !creating)) return;
+  drafts.set(draftKey(), draft());
+  controls();
+};
+$('send').onclick = () => {
+  const d = draft();
+  if (!active || busy || (!target && !creating) || validation(d) || !d.message.trim()) return;
+  preview = d;
+  $('previewHeading').textContent = creating ? t('Create and send', '新建对话并发送') : t('Send to this chat', '发送至原对话');
+  $('previewTarget').textContent = creating ? d.title : title(target);
+  $('previewMeta').textContent = creating ? d.cwd : [identity(target), target.cwd].filter(Boolean).join('\n');
+  $('previewText').textContent = d.message;
+  for (const id of ['back','existing','compose']) show(id, false);
+  show('review', true);
+  note();
+  $('cancel').focus();
+};
+$('cancel').onclick = () => { if (!busy) { edit(); $('message').focus() } };
+async function act(name) {
+  if (!active || busy || (!target && !creating)) return;
+  const write = writing(name);
+  if (write && (!preview || JSON.stringify(preview) !== JSON.stringify(draft()))) return;
+  if (!write && (creating || preview)) return;
+  const args = write ? {...preview} : {threadId:target.id};
+  busy = name;
+  controls();
+  note(write ? t('Review the request on your Mac.', '请在 Mac 上核对目标和内容。')
+    : name === 'last_reply' ? t('Approve on your Mac to show the reply in Antigravity.', '在 Mac 上确认后，回复会显示在 Antigravity 中。')
+    : t('Opening Codex…', '正在请求打开原对话…'));
+  try {
+    const data = await tool(name, args);
+    if (closed) return;
+    if (typeof data.text !== 'string') throw Error(unknown());
+    if (data.cancelled) {
+      if (write) edit();
+      note(data.text);
+      return;
+    }
+    if (name === 'last_reply') {
+      $('reply').textContent = data.text || t('No reply yet.', '暂无回复。');
+      $('asOf').textContent = t('Read at ', '读取于 ') + nowLabel(Date.now() / 1000);
+      show('replyBlock', true);
+      $('readLabel').textContent = t('Refresh reply', '刷新最近回复');
+      note();
+      return;
+    }
+    if (write) {
+      if (creating && (typeof data.threadId !== 'string' || !data.threadId)) throw Error(unknown());
+      drafts.delete(draftKey());
+      if (creating) {
+        const created = {id:data.threadId, title:data.title || args.title, cwd:data.cwd || args.cwd, folder:data.folder, updatedAt:Date.now()/1000};
+        if (!filters.sectionId && !filters.query) renderList({items:[created, ...items], nextCursor:next});
+        detail(created);
+      } else {
+        $('message').value = '';
+        $('reply').textContent = '';
+        show('replyBlock', false);
+        edit();
+      }
+    }
+    note(data.text);
+  } catch (err) {
+    if (closed) return;
+    if (write) edit();
+    note(err.message, true);
+  } finally { busy = ''; controls() }
+}
+$('open').onclick = () => act('open_chat');
+$('read').onclick = () => act('last_reply');
+$('confirm').onclick = () => act(creating ? 'create_chat' : 'send_to_chat');
+localize();
+controls();
+if (window.parent === window) {
+  note(t('Open this panel in Antigravity to connect to Codex.', '请在 Antigravity 中打开此面板以连接本机 Codex。'));
+  return;
+}
+note(t('Connecting…', '正在连接本机工具…'));
+window.addEventListener('message', event => {
+  const msg = event.data;
+  if (closed || event.source !== window.parent || msg?.jsonrpc !== '2.0') return;
+  if (!msg.method && pending.has(msg.id)) {
+    const complete = pending.get(msg.id);
+    pending.delete(msg.id);
+    complete(msg);
+    return;
+  }
+  if (msg.method === 'ui/resource-teardown' && msg.id != null) {
+    closed = true;
+    active = false;
+    drafts.clear();
+    preview = target = null;
+    for (const complete of pending.values()) complete({error:{}});
+    pending.clear();
+    $('ptmod-codex').replaceChildren();
+    post({id:msg.id, result:{}});
+    return;
+  }
+  if (!active) return;
+  if (msg.method === 'ui/notifications/host-context-changed' && msg.params?.theme) theme(msg.params.theme);
+  // Antigravity reuses one tab for repeated searches. Preserve an open draft.
+  if (msg.method === 'ui/notifications/tool-input' && !target && !creating && !busy) {
+    received = true;
+    filters = {};
+    $('query').value = '';
+    $('section').value = '';
+    const args = msg.params?.arguments || {};
+    if (typeof args.query === 'string') filters.query = $('query').value = args.query;
+    if (typeof args.sectionId === 'string') filters.sectionId = args.sectionId;
+  }
+  if (msg.method === 'ui/notifications/tool-result' && !target && !creating && !busy) {
+    try {
+      const data = dataOf(msg.params);
+      if (Array.isArray(data.items)) { received = true; renderList(data) }
+    } catch (err) { received = true; note(err.message, true) }
+  }
+});
+rpc('ui/initialize', {
+  appInfo:{name:'codex-chats',version:'0.2.0'},
+  appCapabilities:{}, protocolVersion:'2026-01-26'
+}, 8000).then(result => {
+  if (closed) return;
+  localize(result?.hostContext?.locale);
+  theme(result?.hostContext?.theme);
+  active = true;
+  controls();
+  note();
+  post({method:'ui/notifications/initialized', params:{}});
+  setTimeout(() => { if (!received && !closed && !target && !creating) find() }, 900);
+}).catch(() => {
+  if (!closed) note(t('Could not connect to Antigravity. Reopen this panel.', '未能连接 Antigravity，请重新打开面板。'), true);
+});
+if (window.ResizeObserver) new ResizeObserver(() => {
+  if (active) post({method:'ui/notifications/size-changed', params:{height:Math.ceil($('ptmod-codex').getBoundingClientRect().height)}});
+}).observe($('ptmod-codex'));
+})();
+</script>
+</body>
+</html>

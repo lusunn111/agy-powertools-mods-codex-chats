@@ -1,0 +1,78 @@
+# Codex Chats
+
+[English](README.en.md) · [下载插件](https://github.com/lusunn111/agy-powertools-mods-codex-chats/releases/latest) · [反馈问题](https://github.com/lusunn111/agy-powertools-mods-codex-chats/issues)
+
+在 **Antigravity** 里找到 Mac 上已有的 **Codex 对话**，查看它最后一次答复，或把下一条消息发回原对话。需要长期跟进的新事项，可以沿用工作目录，另开一个有独立标题和历史的 Codex 对话。
+
+![从搜索、续聊到同目录新建的三个面板状态，使用模拟数据](docs/zh-CN.png)
+
+## 安装
+
+需要 macOS、支持 MCP Apps 的 Antigravity App、`agy`、Node.js 20+ 和已登录的本机 Codex。打开对话还需要能够处理 `codex://` 链接的桌面端。插件没有第三方运行时依赖。
+
+从 GitHub 安装主分支，安装前请检查来源和权限。
+
+```sh
+agy plugin install https://github.com/lusunn111/agy-powertools-mods-codex-chats
+```
+
+也可以从 [Releases](https://github.com/lusunn111/agy-powertools-mods-codex-chats/releases/latest) 下载指定版本的插件 ZIP 和 `SHA256SUMS`。以下命令在同时存有两个文件的目录执行。
+
+```sh
+shasum -a 256 -c SHA256SUMS
+unzip agy-powertools-mods-codex-chats-v0.2.0.zip
+agy plugin validate --strict ./agy-powertools-mods-codex-chats
+agy plugin install ./agy-powertools-mods-codex-chats
+```
+
+**打开面板**　从 Antigravity 的「概览 → 插件」或左侧「插件」打开 **Codex Chats**。如果入口还没有出现，先运行 `agy plugin list` 检查启用状态，再重新加载 Antigravity。CLI 只提供工具调用。
+
+这是独立维护的 [Agy Powertools 社区伴生插件](https://github.com/WhiteBr1ck/agy-powertools/blob/main/docs/COMPANION_PLUGINS.md)。安装了 Powertools 时，在「设置 → 高级功能 → 插件的插件」刷新即可检查本地扩展。工具和面板由 Antigravity 加载，无需修改 Powertools 或启用子智能体后端。Powertools 的临时工作器、等待和唤醒机制照常运行。这里新建的对话独立保存在 Codex 中，完成时不会自动唤醒 Powertools。
+
+## 用法
+
+可以直接在 Antigravity 里说「用 Codex Chats 找标题含『地图』的本机对话，先列出候选，等我选」。也可以直接操作面板。
+
+| 操作 | 结果 | MCP 工具 |
+| --- | --- | --- |
+| 查找 | 按标题关键词、直属分区查找，每页最多 24 条 | `find_chats` |
+| 在 Codex 打开 | 跳转到指定 ID 的本机对话 | `open_chat` |
+| 读取最近回复 | 确认后，读取最近一轮成功完成的最终文字，最多 4,000 个字符。末轮失败时显示状态 | `last_reply` |
+| 在原对话中继续 | 确认后，将消息追加到同一 ID 的空闲对话，保留已有上下文 | `send_to_chat` |
+| 新建对话 | 填入已有目录的绝对路径、标题和首条消息。也可从原对话复用目录，独立开始 | `create_chat` |
+
+**发送之前**　核对目录、标题和 ID 尾号，特别是有同名对话时。新标题最多 60 字，消息最多 600 字和 12 行，面板计数按 UTF-16 计算。每次读取答复、发送和新建都会请求本机确认。弹窗默认取消，55 秒后失效。
+
+**发送之后**　收到回合 ID 表示已提交。保持插件运行，稍后主动刷新最近回复。Codex 完成一轮回复后，它启动的外部作业仍可能在运行。关闭面板无法撤回已经提交的消息。
+
+## 边界与故障处理
+
+- 插件使用 [Codex App Server](https://learn.chatgpt.com/docs/app-server) 的本机标准输入输出接口，查询当前账号可见的非归档交互会话。桌面端可能需要刷新。云端聊天、置顶顺序、项目分区继承和正在运行的回合接管不在支持范围。分区筛选找不到时，切回「全部分区」按标题搜索。
+- 如果原对话仍由另一进程持有写锁，界面即使显示空闲也可能拒绝续聊。请点「在 Codex 打开」手动继续。插件不会强制解锁、另建替代会话或自动重发。遇到超时或新建后首条消息失败，先到 Codex 核对。
+- 优先使用 ChatGPT.app 内置 Codex，然后检查 Homebrew 与 PATH。两个应用应使用同一账号和同一 Codex 配置目录。若版本不支持 `threadSection/list`，仍可搜索全部分区。
+- 这是适用于 macOS 的社区项目。已核对 Powertools 2.20.3 的本机发现机制和 agy 1.5.20 的安装流程。Codex 0.177.1、0.177.3 通过隔离的真实 App Server 测试，模型由本地回环服务模拟。双语界面在模拟宿主中验证。系统确认、窗口切换和真实模型执行仍取决于桌面环境。
+
+## 数据和权限
+
+- 本插件注册一个 stdio MCP 服务和一个 [MCP Apps 面板](https://antigravity.google/docs/mcp-apps/)。插件自身无外部请求、网络监听、后台常驻服务、Hook、额外数据库或遥测。运行时读取自己的文件，检查本机 Codex 程序和用户选定的目录。Codex 自行访问其配置、登录状态、历史记录和工作区。插件不直接读写聊天数据库、密钥串、Powertools 设置或应用程序包。
+- 全局启用后，Antigravity 可在各工作区调用搜索。搜索无需附加的 Mac 确认，并返回标题、分区、目录末级名、更新时间及 ID。完整目录通过工具结果的 `_meta` 提供给宿主用于同目录新建。新建请求和结果也含完整路径。请把宿主视为能够看到这些数据的应用。
+- 标题、消息、路径和获准读取的答复可能进入宿主记录或模型上下文。Codex 和 Antigravity 可能访问各自配置的模型服务与工具，域名由用户配置决定。发送会使用本机 Codex 的权限与额度，可能执行命令、修改文件或访问网络。插件拒绝需额外交互批准的工具请求。只在可信工作区和可信宿主使用。
+- 反馈问题前请移除真实对话内容、路径、ID 和凭据。请勿公开粘贴原始日志。
+
+## 卸载与开发
+
+```sh
+agy plugin uninstall agy-powertools-mods-codex-chats
+```
+
+请先等已提交的回合结束。卸载移除 `~/.gemini/config/plugins/agy-powertools-mods-codex-chats/` 下的插件，保留 Codex 对话、Antigravity 历史和 Powertools。更新时可先卸载再安装新版本。
+
+```sh
+node --test tests/contract.test.mjs
+node tests/integration.mjs
+agy plugin validate --strict .
+```
+
+集成测试需要本机 Codex CLI，使用临时 HOME、合成会话、模拟确认和本机回环服务。用 `--codex /absolute/path/to/codex` 指定 CLI。若已安装 Playwright 与 Chromium，可用 `node tests/panel.cjs` 检查中文、英文、深浅色、窄屏、草稿和重复提交。测试截图中只有虚构数据。
+
+[MIT License](LICENSE) · [Antigravity 插件文档](https://antigravity.google/docs/plugins/) · [Codex 深链](https://learn.chatgpt.com/docs/reference/commands#chats)

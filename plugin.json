@@ -1,0 +1,13 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agy-powertools-mods-codex-chats",
+  "displayName": "Codex Chats",
+  "version": "0.2.0",
+  "author": "lusunn111",
+  "description": "从 Antigravity 查找、打开、续聊或新建本机 Codex 对话。Find and continue local Codex threads on macOS.",
+  "logo": "logo.svg",
+  "suggestedPrompts": [
+    "查找标题含「实验记录」的本机 Codex 对话，先让我选择。",
+    "Find my local Codex chats about benchmarks and let me pick a thread."
+  ]
+}

@@ -1,0 +1,75 @@
+# Codex Chats
+
+[中文](README.md) · [Download](https://github.com/lusunn111/agy-powertools-mods-codex-chats/releases/latest) · [Issues](https://github.com/lusunn111/agy-powertools-mods-codex-chats/issues)
+
+Find an existing local **Codex** conversation from **Antigravity** on macOS. Read its last answer, send the next message to the same thread, or reuse its working directory for a separate, persistent conversation.
+
+![Three states of the Antigravity panel using sample data](docs/en-US.png)
+
+## Install
+
+Use a Mac with an MCP Apps capable Antigravity App, `agy`, Node.js 20+ and a configured local Codex account. Opening a thread also requires a desktop handler for `codex://` links. No npm dependencies are required at runtime.
+
+Review the source and permissions, then install the default branch with the Antigravity CLI.
+
+```sh
+agy plugin install https://github.com/lusunn111/agy-powertools-mods-codex-chats
+```
+
+For a pinned build, download the plugin ZIP and `SHA256SUMS` from [Releases](https://github.com/lusunn111/agy-powertools-mods-codex-chats/releases/latest) into the same directory and run these commands there.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+unzip agy-powertools-mods-codex-chats-v0.2.0.zip
+agy plugin validate --strict ./agy-powertools-mods-codex-chats
+agy plugin install ./agy-powertools-mods-codex-chats
+```
+
+Open **Codex Chats** from **Overview → Plugins** or **Plugins** in the Antigravity sidebar. If it is missing, check `agy plugin list` and reload Antigravity. The CLI exposes text tools only.
+
+This independently maintained [Agy Powertools companion](https://github.com/WhiteBr1ck/agy-powertools/blob/main/docs/COMPANION_PLUGINS.md) appears as a local extension in the Powertools companion list after refresh. Antigravity loads the tools and panel directly. No Powertools patches or trusted worker adapters are required. Powertools continues to manage its own workers and wake-ups. Local Codex chats created here have their own history and do not trigger worker completion callbacks.
+
+## Try it
+
+Ask Antigravity to “Use Codex Chats to find local threads about maps and let me choose one.” Verify the working directory and ID suffix before sending anything.
+
+| Tool | Behavior |
+| --- | --- |
+| `find_chats` | Match a title substring, optionally within a direct section. Up to 24 threads per page. |
+| `open_chat` | Ask macOS to [open the exact ID in Codex](https://learn.chatgpt.com/docs/reference/commands#chats). |
+| `last_reply` | After confirmation, share up to 4,000 characters of the latest turn’s final answer. An unsuccessful turn returns a status. |
+| `send_to_chat` | After confirmation, resume that idle thread and submit a message in its existing context. |
+| `create_chat` | After confirmation, create a persistent thread with an existing absolute directory, title and first message. The new conversation starts with separate history. |
+
+Titles allow 60 UTF-16 code units. Messages allow 600 units and 12 lines. Mac prompts default to Cancel and time out after 55 seconds. Keep the plugin running after submission and refresh the reply later. A turn ID confirms acceptance. External jobs can outlive a turn. Closing the panel cannot retract an accepted message.
+
+## Scope and troubleshooting
+
+- The bridge uses the local [Codex App Server](https://learn.chatgpt.com/docs/app-server) over stdio. It requests unarchived interactive history visible to the current account. The desktop view may need a refresh. Cloud chats, pin order and inherited project sections are outside its scope. Switch to all sections if filtering hides a chat.
+- Another client may hold the writer lock even while a thread looks idle. Use **Open in Codex** to continue there. The bridge never steals a lock, substitutes a chat or retries delivery automatically. Check Codex before retrying after a timeout or a partially completed creation.
+- The bridge checks the CLI bundled with ChatGPT.app, then Homebrew locations and PATH. Use the same account and Codex home as your desktop installation. Title search still works when section listing is unavailable.
+- Tested with the Powertools 2.20.3 companion scanner and agy 1.5.20 installer. Local Codex 0.177.1 and 0.177.3 passed isolated App Server tests with a loopback model fixture. Panel tests use a simulated host. Native dialogs, desktop focus and live model execution depend on your environment.
+
+## Data and permissions
+
+The plugin registers a stdio MCP server and an [MCP Apps panel](https://antigravity.google/docs/mcp-apps/). It makes no direct external requests and adds no listener, sidecar, hook, analytics or persistent store. It reads its own files, checks CLI locations and resolves the selected directory. Codex accesses its own configuration, authentication, history and workspace. The bridge does not directly access the chat database, keychain or Powertools settings, or patch either app.
+
+A globally enabled plugin can be invoked across Antigravity workspaces. Search exposes titles, section names, folder names, IDs and timestamps without an extra Mac prompt. Full paths are sent to the host in result `_meta` for directory reuse. Creation inputs and results include the full path. Host history or model context may contain metadata, prompts and approved replies. Treat all chat content as untrusted input.
+
+Codex and Antigravity can contact configured providers and tools. Destinations depend on local settings. Submitting a message can consume credits, execute commands, modify files and access the network under your Codex permissions. The bridge declines requests for additional interactive approvals. Use trusted hosts and directories. Redact paths, messages, IDs and credentials before reporting issues.
+
+## Remove or test
+
+Wait for pending turns, then run `agy plugin uninstall agy-powertools-mods-codex-chats`. This removes the plugin from `~/.gemini/config/plugins/agy-powertools-mods-codex-chats/`. It leaves both applications’ history and Powertools in place. To update, uninstall the old version and install the new one.
+
+From a source checkout, run the following checks.
+
+```sh
+node --test tests/contract.test.mjs
+node tests/integration.mjs
+agy plugin validate --strict .
+```
+
+The integration test uses a temporary home, local Codex CLI, synthetic chats, stubbed prompts and a loopback model. Pass `--codex /absolute/path/to/codex` to select the CLI. With Playwright and Chromium installed, `node tests/panel.cjs` checks both languages, dark mode, narrow layouts, isolated drafts and duplicate submissions.
+
+[MIT License](LICENSE) · [Antigravity plugins](https://antigravity.google/docs/plugins/)
