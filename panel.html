@@ -53,7 +53,22 @@ textarea { min-height:94px; resize:vertical; line-height:1.6; display:block }
 input::placeholder,textarea::placeholder { color:var(--sub) }
 #new { padding:5px 9px; font-size:12px; gap:4px }
 #new svg { width:15px; height:15px }
-#local { color:var(--action); background:var(--tint); border-radius:12px; padding:2px 7px; font-size:11px }
+#local { color:var(--action); background:var(--tint); border:1px solid transparent; border-radius:12px; padding:3px 6px 3px 8px; font-size:11px; gap:2px }
+#local svg { width:13px; height:13px }
+#local:not(:disabled):hover,#local[aria-expanded="true"] { border-color:var(--sub) }
+#local[aria-expanded="true"] svg { transform:rotate(180deg) }
+#permissions { padding:12px; border:1px solid var(--line); border-radius:12px; margin-bottom:14px }
+#permissions h2 { font-size:14px; margin:0 }
+#permissions p { font-size:12px; color:var(--sub); margin-top:6px }
+#permissions label { min-width:0; display:block }
+#permissions label small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#permissions select { width:auto; max-width:55%; padding:6px 4px; font-size:12px }
+.ptmod-setting { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px }
+#permissions dl { display:grid; grid-template-columns:auto 1fr; gap:5px 10px; border-top:1px solid var(--line); margin:12px 0 0; padding-top:10px; font-size:12px }
+#permissions dt { font-weight:550 }
+#permissions dd { margin:0; color:var(--sub) }
+#permissionStatus:not(:empty) { margin-top:8px; line-height:1.5; font-size:12px; padding:7px; background:var(--soft); border-radius:7px }
+#permissionStatus.ptmod-error { color:var(--alert) }
 #modes { display:grid; grid-template-columns:2fr 3fr; padding:3px; border-radius:10px; background:var(--soft); margin-bottom:12px }
 #modes button { border:0; border-radius:7px; background:transparent; padding:5px 2px; color:var(--sub); font-size:12px }
 #modes button[aria-pressed="true"] { background:var(--bg); color:var(--ink); box-shadow:0 1px 3px #14213316; font-weight:600 }
@@ -110,7 +125,7 @@ input::placeholder,textarea::placeholder { color:var(--sub) }
 #status.ptmod-error { color:var(--alert); background:var(--alert-bg) }
 @media (max-width:315px) {
   #ptmod-codex { padding:11px }
-  #local { display:none }
+  header .ptmod-inline { flex-wrap:wrap }
   #actions button { flex-basis:100% }
   .ptmod-group .ptmod-entry { padding-left:7px }
   #review button { flex:auto }
@@ -129,13 +144,42 @@ input::placeholder,textarea::placeholder { color:var(--sub) }
     <div class="ptmod-inline">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 18.5 4 21v-14a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4v7.5a4 4 0 0 1-4 4Z"/><path d="m8.5 8.5 2.5 2.5-2.5 2.5M13.5 13.5h3"/></svg>
       <h1 data-en="Codex Chats" data-zh="Codex 对话"></h1>
-      <span id="local" data-en="Local" data-zh="本机"></span>
+      <button id="local" aria-expanded="false" aria-controls="permissions" disabled>
+        <span id="currentMode"></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
     </div>
     <button id="new" class="ptmod-primary" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       <span data-en="New chat" data-zh="新建对话"></span>
     </button>
   </header>
+  <section id="permissions" aria-labelledby="permissionTitle" hidden>
+    <div class="ptmod-row">
+      <h2 id="permissionTitle" data-en="Mac confirmations" data-zh="Mac 确认设置"></h2>
+      <button id="done" class="ptmod-link" data-en="Done" data-zh="完成"></button>
+    </div>
+    <p data-en="Chat overrides project, then default. New chats use the default." data-zh="优先级为对话 › 项目 › 默认。新建对话只看默认模式。"></p>
+    <div class="ptmod-setting">
+      <label for="defaultMode" data-en="Default" data-zh="默认模式"></label>
+      <select id="defaultMode"></select>
+    </div>
+    <div class="ptmod-setting" id="projectRule" hidden>
+      <label for="projectMode"><span data-en="Project" data-zh="当前项目"></span><small id="permissionProject" dir="auto"></small></label>
+      <select id="projectMode"></select>
+    </div>
+    <div class="ptmod-setting" id="threadRule" hidden>
+      <label for="threadMode"><span data-en="Chat" data-zh="当前对话"></span><small id="permissionThread" dir="auto"></small></label>
+      <select id="threadMode"></select>
+    </div>
+    <dl>
+      <dt data-en="Strict" data-zh="严格"></dt><dd data-en="Confirm reads, sends and new chats." data-zh="读取回复、发送和新建均需确认。"></dd>
+      <dt data-en="Collaborative" data-zh="协作"></dt><dd data-en="Confirm sends and new chats only." data-zh="仅发送和新建需要确认。"></dd>
+      <dt data-en="Trusted" data-zh="信任"></dt><dd data-en="No prompts for reads, sends or new chats." data-zh="读取回复、发送和新建均免确认。"></dd>
+    </dl>
+    <p data-en="Changing a mode always requires approval on your Mac." data-zh="每次修改权限都需要在 Mac 上确认。"></p>
+    <div id="permissionStatus" role="status"></div>
+  </section>
   <section id="list">
     <div id="modes" role="group">
       <button id="recent" aria-pressed="false" data-en="Recent" data-zh="最近" disabled></button>
@@ -222,7 +266,7 @@ input::placeholder,textarea::placeholder { color:var(--sub) }
       <p id="previewTarget" dir="auto"></p>
       <div class="ptmod-sub" id="previewMeta" dir="auto"></div>
       <div id="previewText" dir="auto"></div>
-      <p class="ptmod-sub" data-en="Check the details in the Mac confirmation dialog before approving." data-zh="下一步会在 Mac 上弹窗，请核对目标和内容后再确认。"></p>
+      <p id="previewNote" class="ptmod-sub"></p>
       <div class="ptmod-row">
         <button id="cancel" data-en="Edit" data-zh="返回编辑"></button>
         <button id="confirm" class="ptmod-primary"></button>
@@ -253,7 +297,7 @@ function localize(locale) {
   $('query').setAttribute('aria-label', $('query').placeholder);
   $('modes').setAttribute('aria-label', t('Browse chats', '浏览对话'));
   $('title').placeholder = t('Up to 60 characters', '最多 60 字');
-  $('read').title = t('After approval on your Mac, the reply will appear in Antigravity.', '在 Mac 上确认后，回复会显示在 Antigravity 中。');
+
 }
 function theme(value) {
   document.documentElement.classList.toggle('dark', value === 'dark');
@@ -303,7 +347,8 @@ function rpc(method, params, timeout = 45000) {
 function dataOf(result, name) {
   if (result?.isError) throw Error(result.content?.[0]?.text || t('Request failed.', '请求失败。'));
   if (!result?.structuredContent) throw Error(writing(name) ? unknown() : t('Missing tool result.', '未收到工具结果。'));
-  const data = result.structuredContent;
+  const data = {...result.structuredContent};
+  if (Array.isArray(data.items)) data.permissions = result._meta?.['codex-chats/permissions'] ?? data.permissions;
   const paths = result._meta?.['codex-chats/paths'];
   if (paths && Array.isArray(data.items)) {
     return {...data, items:data.items.map(item => {
@@ -314,7 +359,7 @@ function dataOf(result, name) {
   return data;
 }
 async function tool(name, args) {
-  const timeout = writing(name) ? 180000 : name === 'last_reply' ? 120000 : 45000;
+  const timeout = writing(name) ? 180000 : (name === 'last_reply' || name === 'set_permission') ? 120000 : 45000;
   return dataOf(await rpc('tools/call', {name, arguments:args}, timeout), name);
 }
 const draftKey = () => creating ? 'new:' + (target?.id || '') : target?.id;
@@ -333,6 +378,115 @@ function validation(d) {
   if (forbidden.test(d.message.replaceAll('\n', ''))) return t('Remove invisible control characters.', '请移除不可见的控制字符。');
   return '';
 }
+// The bridge enforces access. This snapshot only drives the panel copy and settings.
+const permissionModes = ['strict', 'collaborative', 'trusted'];
+const validMode = value => permissionModes.includes(value) ? value : null;
+const modeName = value => ({
+  strict:t('Strict','严格'), collaborative:t('Collaborative','协作'), trusted:t('Trusted','信任')
+})[value];
+let permissions = {defaultMode:'strict', projects:new Map(), threads:new Map()};
+function loadPermissions(data, merge = false) {
+  const entries = (key) => {
+    const entries = merge ? new Map(permissions[key]) : new Map();
+    for (const [id, value] of Object.entries(data?.[key] || {})) {
+      if (validMode(value)) entries.set(id, value);
+      else entries.delete(id);
+    }
+    return entries;
+  };
+  permissions = {
+    defaultMode:validMode(data?.defaultMode) || (merge ? permissions.defaultMode : 'strict'),
+    projects:entries('projects'), threads:entries('threads')
+  };
+}
+function context() {
+  const threadId = creating ? null : target?.id;
+  const projectId = creating ? null : target ? target.projectId : filters.projectId;
+  const project = permissions.projects.get(projectId);
+  const thread = permissions.threads.get(threadId);
+  return {threadId, projectId, project, thread, effective:thread || project || permissions.defaultMode};
+}
+function permissionNotice(text, error = false) {
+  $('permissionStatus').textContent = text;
+  $('permissionStatus').classList.toggle('ptmod-error', error);
+}
+function closeSettings() {
+  show('permissions', false);
+  $('local').setAttribute('aria-expanded', 'false');
+  permissionNotice('');
+}
+function showSettings() {
+  const {threadId, projectId, project, thread} = context();
+  const options = (id, current, parent) => {
+    const select = $(id);
+    select.replaceChildren();
+    if (parent) select.add(new Option(t('Inherit','继承') + ' · ' + modeName(parent), 'inherit'));
+    for (const value of permissionModes) select.add(new Option(modeName(value), value));
+    select.value = current || 'inherit';
+  };
+  options('defaultMode', permissions.defaultMode);
+  show('projectRule', !!projectId);
+  show('threadRule', !!threadId);
+  if (projectId) {
+    const name = target?.project || projects.find(p => p.id === projectId)?.name || projectId;
+    $('permissionProject').textContent = $('permissionProject').title = name;
+    options('projectMode', project, permissions.defaultMode);
+  }
+  if (threadId) {
+    $('permissionThread').textContent = $('permissionThread').title = title(target);
+    options('threadMode', thread, project || permissions.defaultMode);
+  }
+  show('permissions', true);
+  $('local').setAttribute('aria-expanded', 'true');
+}
+async function savePermission(scope) {
+  if (!active || closed || busy || preview || $('permissions').hidden) return;
+  const {threadId, projectId} = context();
+  const mode = $(scope + 'Mode').value;
+  const args = {mode};
+  if (scope === 'thread') {
+    if (!threadId) return;
+    args.threadId = threadId;
+  } else if (scope === 'project') {
+    if (!projectId) return;
+    args.projectId = projectId;
+  }
+  busy = 'set_permission';
+  controls();
+  permissionNotice(t('Confirm the change on your Mac…','请在 Mac 上确认权限变更…'));
+  try {
+    const data = await tool(busy, args);
+    if (closed) return;
+    if (data.cancelled) {
+      permissionNotice(t('Cancelled. Settings unchanged.', '已取消，权限未变。'));
+      return;
+    }
+    if (!data.permissions) throw Error(t('Refresh to verify your settings.', '请刷新后核对权限。'));
+    // A successful change may return just one override, or an empty map for inheritance.
+    if (scope === 'default') permissions.defaultMode = mode;
+    else {
+      const map = scope === 'thread' ? permissions.threads : permissions.projects;
+      const key = scope === 'thread' ? threadId : projectId;
+      if (mode === 'inherit') map.delete(key);
+      else map.set(key, mode);
+    }
+    loadPermissions(data.permissions, true);
+    permissionNotice(t('Saved on this Mac.', '权限已保存到这台 Mac。'));
+  } catch (err) {
+    if (!closed) permissionNotice(err.message, true);
+  } finally {
+    busy = '';
+    if (!closed) { showSettings(); controls() }
+  }
+}
+$('local').onclick = () => {
+  if (!busy && !preview) $('permissions').hidden ? showSettings() : closeSettings();
+};
+$('done').onclick = () => { closeSettings(); $('local').focus() };
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !busy && !$('permissions').hidden) $('done').click();
+});
+for (const level of ['default','project','thread']) $(level + 'Mode').onchange = () => savePermission(level);
 function controls() {
   if (closed) return;
   const locked = !active || !!busy;
@@ -342,9 +496,24 @@ function controls() {
   const lines = value.message.split('\n').length;
   $('counter').textContent = value.message.length + '/600 · ' + lines + '/12' + t(' lines', ' 行');
   $('counter').classList.toggle('ptmod-over', value.message.length > 600 || lines > 12);
-  $('guard').textContent = error || t('Requires confirmation on your Mac.', '需在 Mac 上确认。');
+  const {effective} = context();
+  const trusted = effective === 'trusted';
+  $('currentMode').textContent = modeName(effective);
+  $('local').disabled = locked || !!preview;
+  $('local').title = $('local').ariaLabel = t('Mac confirmations · ', 'Mac 确认设置 · ') + modeName(effective);
+  $('read').title = effective === 'strict'
+    ? t('Approve on your Mac to show the reply in Antigravity.', '在 Mac 上确认后，回复会显示在 Antigravity 中。')
+    : t('Show the reply in Antigravity without a Mac prompt.', '直接在 Antigravity 中显示回复，无需 Mac 确认。');
+  $('guard').textContent = error || (trusted
+    ? t('No Mac prompt after preview.', '预览后发送，无需 Mac 确认。')
+    : t('Requires confirmation on your Mac.', '需在 Mac 上确认。'));
+  $('previewNote').textContent = trusted
+    ? t('Check the destination and message. Sending takes effect immediately.', '请核对目标和内容，点击后将直接发送。')
+    : t('Check the details in the Mac confirmation dialog before approving.', '下一步会在 Mac 上弹窗，请核对目标和内容后再确认。');
   $('send').disabled = locked || !!error || !value.message.trim();
-  $('confirm').textContent = writing(busy) ? t('Waiting for Mac…', '等待 Mac 确认…') : t('Confirm on Mac', '请求本机确认');
+  $('confirm').textContent = trusted
+    ? writing(busy) ? t('Sending…','发送中…') : creating ? t('Create and send','新建并发送') : t('Send','发送')
+    : writing(busy) ? t('Waiting for Mac…', '等待 Mac 确认…') : t('Confirm on Mac', '请求本机确认');
   $('search').textContent = busy === 'find_chats' ? t('Searching…', '搜索中…') : t('Search', '搜索');
 }
 function icon(path, className) {
@@ -356,6 +525,7 @@ function icon(path, className) {
 const arrow = () => icon('m9 6 6 6-6 6', 'ptmod-arrow');
 const scoped = () => !!(filters.sectionId || filters.projectId);
 function updateMode() {
+  closeSettings();
   const browsing = mode === 'browse';
   show('directory', browsing);
   show('matches', !browsing);
@@ -420,6 +590,7 @@ function renderDirectory() {
 }
 function renderList(data, append = false, view = 'auto') {
   if (!Array.isArray(data?.items)) throw Error(t('Missing chat list.', '未收到对话列表。'));
+  if (Object.hasOwn(data, 'permissions')) loadPermissions(data.permissions, append && !!data.permissions);
   if (Array.isArray(data.sections)) sections = data.sections.filter(s => s?.id);
   if (Array.isArray(data.projects)) projects = data.projects.filter(p => p?.id);
   if (data.sidebarSource) sidebarSource = data.sidebarSource;
@@ -497,6 +668,7 @@ function edit() {
   controls();
 }
 function detail(it, create = false) {
+  closeSettings();
   target = it;
   creating = create;
   show('new', false);
@@ -533,6 +705,7 @@ function detail(it, create = false) {
 $('back').onclick = () => {
   if (busy || preview) return;
   if (creating && target) return detail(target);
+  closeSettings();
   const ref = target?.id;
   target = null;
   creating = false;
@@ -561,7 +734,9 @@ for (const id of ['cwd','title','message']) $(id).oninput = () => {
 $('send').onclick = () => {
   const d = draft();
   if (!active || busy || (!target && !creating) || validation(d) || !d.message.trim()) return;
+  closeSettings();
   preview = d;
+  controls();
   $('previewHeading').textContent = creating ? t('Create and send', '新建对话并发送') : t('Send to this chat', '发送至原对话');
   $('previewTarget').textContent = creating ? d.title : title(target);
   $('previewMeta').textContent = creating ? d.cwd : [identity(target), target.cwd].filter(Boolean).join('\n');
@@ -578,11 +753,15 @@ async function act(name) {
   if (write && (!preview || JSON.stringify(preview) !== JSON.stringify(draft()))) return;
   if (!write && (creating || preview)) return;
   const args = write ? {...preview} : {threadId:target.id};
+  closeSettings();
   busy = name;
   controls();
-  note(write ? t('Review the request on your Mac.', '请在 Mac 上核对目标和内容。')
-    : name === 'last_reply' ? t('Approve on your Mac to show the reply in Antigravity.', '在 Mac 上确认后，回复会显示在 Antigravity 中。')
-    : t('Opening Codex…', '正在请求打开原对话…'));
+  const {effective} = context();
+  note(write
+    ? effective === 'trusted' ? t('Sending…','正在发送…') : t('Review the request on your Mac.', '请在 Mac 上核对目标和内容。')
+    : name === 'last_reply'
+      ? effective === 'strict' ? $('read').title : t('Reading the latest reply…','正在读取最近回复…')
+      : t('Opening Codex…', '正在请求打开原对话…'));
   try {
     const data = await tool(name, args);
     if (closed) return;
@@ -673,6 +852,7 @@ window.addEventListener('message', event => {
         projects = [];
         sidebarSource = '';
         renderList(data);
+        controls();
         window.scrollTo(0, 0);
       }
     } catch (err) { received = true; note(err.message, true) }
@@ -680,7 +860,7 @@ window.addEventListener('message', event => {
   }
 });
 rpc('ui/initialize', {
-  appInfo:{name:'codex-chats',version:'0.3.0'},
+  appInfo:{name:'codex-chats',version:'0.4.0'},
   appCapabilities:{}, protocolVersion:'2026-01-26'
 }, 8000).then(result => {
   if (closed) return;

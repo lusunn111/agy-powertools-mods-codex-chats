@@ -20,7 +20,7 @@ For a pinned build, download the plugin ZIP and `SHA256SUMS` from [Releases](htt
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-unzip agy-powertools-mods-codex-chats-v0.3.0.zip
+unzip agy-powertools-mods-codex-chats-v0.4.0.zip
 agy plugin validate --strict ./agy-powertools-mods-codex-chats
 agy plugin install ./agy-powertools-mods-codex-chats
 ```
@@ -40,11 +40,25 @@ Ask Antigravity to “Use Codex Chats to find local threads about maps and let m
 | `list_sidebar` | List local sections and projects with IDs and section membership. |
 | `find_chats` | Match titles in a section, a project or all chats. Up to 24 threads per page. |
 | `open_chat` | Ask macOS to [open the exact ID in Codex](https://learn.chatgpt.com/docs/reference/commands#chats). |
-| `last_reply` | After confirmation, share up to 4,000 characters of the latest turn’s final answer. An unsuccessful turn returns a status. |
-| `send_to_chat` | After confirmation, resume that idle thread and submit a message in its existing context. |
-| `create_chat` | After confirmation, create a persistent thread with an existing absolute directory, title and first message. The new conversation starts with separate history. |
+| `last_reply` | Share up to 4,000 characters of the latest turn’s final answer. An unsuccessful turn returns a status. |
+| `send_to_chat` | Resume that idle thread and submit a message in its existing context. |
+| `create_chat` | Create a persistent thread with an existing absolute directory, title and first message. The new conversation starts with separate history. |
 
 Titles allow 60 UTF-16 code units. Messages allow 600 units and 12 lines. Mac prompts default to Cancel and time out after 55 seconds. Keep the plugin running after submission and refresh the reply later. A turn ID confirms acceptance. External jobs can outlive a turn. Closing the panel cannot retract an accepted message.
+
+## Local permissions
+
+Select the mode at the top of the panel. A fresh install without a saved policy starts in **Strict**. Changing a setting through the panel always requires a separate Mac confirmation. Manual sends retain the in-panel message preview.
+
+| Mode | Last reply | Continue | Create |
+| --- | --- | --- | --- |
+| Strict | Confirm | Confirm | Confirm |
+| Collaborative | Automatic | Confirm | Confirm |
+| Trusted | Automatic | Automatic | Automatic |
+
+- Open a project or chat for a specific override. Chat settings take priority over project settings, then the local default. Choose **Inherit** to remove an override. New chats always use the default, including when reusing a folder.
+- A Trusted default lets hosts and agents using the plugin read replies, send messages to local chats without stricter overrides and create chats in existing directories without an additional Mac prompt. Direct tool calls can submit messages immediately. This can consume credits, execute commands or change files. Only enable this for trusted workspaces. The host and Codex retain their own approval controls.
+- Only modes and override IDs are persisted in `~/.gemini/antigravity/plugin_data/agy-powertools-mods-codex-chats/permissions.json` on this Mac. The plugin falls back to Strict if the file is missing or invalid. Plugin updates retain preferences. To revoke all overrides and restore Strict, remove this one file and reopen the panel. Accepted messages cannot be recalled.
 
 ## Scope and troubleshooting
 
@@ -55,7 +69,7 @@ Titles allow 60 UTF-16 code units. Messages allow 600 units and 12 lines. Mac pr
 
 ## Data and permissions
 
-The plugin registers a stdio MCP server and an [MCP Apps panel](https://antigravity.google/docs/mcp-apps/). It makes no direct external requests and adds no listener, sidecar, hook, analytics or persistent store. It reads its own files, checks CLI locations and resolves the selected directory. Codex accesses its own configuration, authentication, history and workspace. The bridge does not directly access the chat database, keychain or Powertools settings, or patch either app.
+The plugin registers a stdio MCP server and an [MCP Apps panel](https://antigravity.google/docs/mcp-apps/). It makes no direct external requests and adds no listener, sidecar, hook or analytics. The local permission file is the only plugin state. It reads its own files, checks CLI locations and resolves the selected directory. Codex accesses its own configuration, authentication, history and workspace. The bridge does not directly access the chat database, keychain or Powertools settings, or patch either app.
 
 For desktop layout, the bridge uses the system SQLite utility in read-only mode on `$CODEX_HOME/.codex-global-state.sqlite` (default home `~/.codex`). It only queries fixed preference keys for the active sidebar, section order, project ID mappings, project order and thread membership. It joins these IDs with local App Server results, skips ambiguous layouts and never guesses membership from directory names.
 
@@ -65,7 +79,7 @@ Codex and Antigravity can contact configured providers and tools. Destinations d
 
 ## Remove or test
 
-Wait for pending turns, then run `agy plugin uninstall agy-powertools-mods-codex-chats`. This removes the plugin from `~/.gemini/config/plugins/agy-powertools-mods-codex-chats/`. It leaves both applications’ history and Powertools in place. To update, run the installer on a newer version.
+Wait for pending turns, then run `agy plugin uninstall agy-powertools-mods-codex-chats`. This removes the plugin from `~/.gemini/config/plugins/agy-powertools-mods-codex-chats/`. It leaves both applications’ history and Powertools in place. To remove saved grants as well, delete the permission file above. To update, run the installer on a newer version.
 
 From a source checkout, run the following checks.
 

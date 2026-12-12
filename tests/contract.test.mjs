@@ -55,7 +55,9 @@ test('Manifest, MCP entrypoints and packaged HTML use the same version and resou
     'list_sidebar',
     'open_chat',
     'send_to_chat',
+    'set_permission',
   ]);
+  assert.deepEqual(tools.find((t) => t.name === 'set_permission')._meta.ui.visibility, ['app']);
   assert.ok(tools.every((t) => t.inputSchema.additionalProperties === false));
   const search = tools.find((t) => t.name === 'find_chats');
   assert.deepEqual(search.inputSchema.required, []);

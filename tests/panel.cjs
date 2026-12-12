@@ -52,6 +52,11 @@ function host({ html, locale, theme, fallback }) {
   const paths = Object.fromEntries(
     items.slice(0, -1).map((it) => [it.id, '/Users/demo/Projects/' + it.folder]),
   );
+  const permissions = {
+    defaultMode: 'trusted',
+    projects: { map: 'collaborative' },
+    threads: { 'demo-5bda9f11': 'trusted' },
+  };
   function result(args = {}) {
     const rows = args.cursor
       ? args.projectId === 'map'
@@ -64,8 +69,12 @@ function host({ html, locale, theme, fallback }) {
             (!args.projectId || it.projectId === args.projectId),
         );
     return {
-      _meta: { 'codex-chats/paths': paths },
+      _meta: {
+        'codex-chats/paths': paths,
+        ...(!fallback ? { 'codex-chats/permissions': permissions } : {}),
+      },
       structuredContent: {
+        ...(fallback ? { permissions } : {}),
         items: rows,
         sections,
         projects,
@@ -101,6 +110,24 @@ function host({ html, locale, theme, fallback }) {
     if (params.name === 'find_chats') return reply({ id, result: result(a) });
     if (window.fail)
       return reply({ id, result: { isError: true, content: [{ text: 'Mock failure' }] } });
+    if (params.name === 'set_permission') {
+      const changed = {};
+      if (!window.cancel) {
+        if (a.threadId || a.projectId) {
+          const key = a.threadId ? 'threads' : 'projects',
+            ref = a.threadId || a.projectId;
+          changed[key] = {};
+          if (a.mode === 'inherit') delete permissions[key][ref];
+          else changed[key][ref] = permissions[key][ref] = a.mode;
+        } else changed.defaultMode = permissions.defaultMode = a.mode;
+      }
+      return reply({
+        id,
+        result: {
+          structuredContent: { text: 'Settings', cancelled: window.cancel, permissions: changed },
+        },
+      });
+    }
     const text = zh
       ? '已完成不同缩放级别的基准测试。下一步是核对首屏加载时间和内存占用。'
       : 'Benchmarks ran at each zoom level. Next, check initial load time and memory use.';
@@ -206,10 +233,28 @@ function host({ html, locale, theme, fallback }) {
       await page.evaluate(() =>
         document.querySelectorAll('iframe').forEach((f) => (f.style.width = '360px')),
       );
+      const mode = async (frame, en, cn) =>
+        assert.equal(await frame.locator('#currentMode').textContent(), zh ? cn : en);
+      const set = async (frame, level, args) => {
+        await frame.locator('#' + level + 'Mode').selectOption(args.mode);
+        await frame.locator('#done:enabled').waitFor();
+        assert.deepEqual(await last(), { name: 'set_permission', arguments: args });
+      };
+      await mode(a, 'Trusted', '信任');
+      await mode(b, 'Trusted', '信任');
+      await mode(c, 'Trusted', '信任');
       await click(b, 'send');
       await click(c, 'send');
+      assert.equal(await b.locator('#confirm').textContent(), zh ? '发送' : 'Send');
+      assert.equal(await c.locator('#confirm').textContent(), zh ? '新建并发送' : 'Create and send');
       assert.equal((await last()).name, 'last_reply');
       await click(c, 'cancel');
+      await click(c, 'local');
+      assert.ok(await c.locator('#projectRule').isHidden());
+      assert.ok(await c.locator('#threadRule').isHidden());
+      await set(c, 'default', { mode: 'strict' });
+      assert.equal(await value(c, 'defaultMode'), 'trusted');
+      await click(c, 'done');
       assert.equal(await value(c, 'message'), newMessage);
       await click(c, 'send');
       await click(c, 'confirm');
@@ -288,6 +333,38 @@ function host({ html, locale, theme, fallback }) {
       await project('map');
       const scoped = { sectionId: 'lab', projectId: 'map' };
       await checkScope(scoped, 2);
+      await mode(a, 'Collaborative', '协作');
+      await click(a, 'local');
+      assert.ok(await a.locator('#threadRule').isHidden());
+      await set(a, 'project', { projectId: 'map', mode: 'strict' });
+      await mode(a, 'Strict', '严格');
+      await click(a, 'done');
+      await row(a, 0);
+      await mode(a, 'Trusted', '信任');
+      await click(a, 'local');
+      const threadId = 'demo-5bda9f11';
+      await set(a, 'thread', { threadId, mode: 'inherit' });
+      await mode(a, 'Strict', '严格');
+      await set(a, 'project', { projectId: 'map', mode: 'collaborative' });
+      await mode(a, 'Collaborative', '协作');
+      await set(a, 'default', { mode: 'strict' });
+      await mode(a, 'Collaborative', '协作');
+      await click(a, 'done');
+      await fill(a, 'message', 'Preview');
+      await click(a, 'send');
+      assert.equal(await a.locator('#confirm').textContent(), zh ? '请求本机确认' : 'Confirm on Mac');
+      await click(a, 'cancel');
+      await click(a, 'sameFolder');
+      await mode(a, 'Strict', '严格');
+      await click(a, 'back');
+      await click(a, 'local');
+      await set(a, 'project', { projectId: 'map', mode: 'inherit' });
+      await mode(a, 'Strict', '严格');
+      await set(a, 'default', { mode: 'trusted' });
+      await mode(a, 'Trusted', '信任');
+      await click(a, 'done');
+      assert.equal(await value(a, 'message'), 'Preview');
+      await click(a, 'back');
       const query = zh ? '渲染' : 'rendering';
       await fill(a, 'query', query);
       await click(a, 'search');
@@ -355,6 +432,7 @@ function host({ html, locale, theme, fallback }) {
       });
       await a.getByText('Again', { exact: true }).waitFor();
       assert.equal(await value(a, 'query'), 'Again');
+      await mode(a, 'Strict', '严格');
       await click(a, 'new');
       await fill(a, 'title', 'A'.repeat(62));
       assert.equal((await value(a, 'title')).length, 60);

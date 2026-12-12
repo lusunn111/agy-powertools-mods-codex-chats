@@ -5,3 +5,5 @@ tests/*.png
 *.log
 *.zip
 dist/
+permissions.json
+.permissions-*.tmp

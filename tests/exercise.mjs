@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync, symlinkSync, unlinkSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -20,6 +20,19 @@ assert.match(
 );
 assert.ok(bin && bridge);
 const { call } = await import(pathToFileURL(bridge));
+
+// Only write inside the disposable HOME checked above. Start without a policy
+// so the cancellation and duplicate checks also exercise the public default.
+const permissionFile = join(
+  process.env.HOME,
+  '.gemini/antigravity/plugin_data/agy-powertools-mods-codex-chats/permissions.json',
+);
+function setPermissions(defaultMode, threads = {}) {
+  mkdirSync(dirname(permissionFile), { recursive: true, mode: 0o700 });
+  writeFileSync(permissionFile, JSON.stringify({ version: 1, defaultMode, projects: {}, threads }), {
+    mode: 0o600,
+  });
+}
 
 // Hold a real independent writer and inspect persisted turns through public RPCs.
 async function withOwner(test) {
@@ -108,19 +121,26 @@ await assert.rejects(
 );
 assert.ok(swapped);
 assert.deepEqual((await go('find_chats', {})).items, []);
-let confirmedCreate = false;
-const created = await go('create_chat', create, {
+let checkedDuplicateCreate = false;
+const cancelledCreate = await go('create_chat', create, {
   confirm: async (thread, message) => {
     assert.equal(thread.cwd, create.cwd);
     assert.equal(thread.name, title);
     assert.equal(message, create.message);
     await assert.rejects(go('create_chat', create), rejected);
-    confirmedCreate = true;
-    return true;
+    checkedDuplicateCreate = true;
+    return false;
   },
 });
+assert.ok(checkedDuplicateCreate && cancelledCreate.cancelled);
+assert.deepEqual((await go('find_chats', {})).items, []);
+
+// go() fails with AssertionError on any unexpected confirmation or deep link.
+setPermissions('trusted');
+const created = await go('create_chat', create);
+unlinkSync(permissionFile);
 const { threadId } = created;
-assert.ok(confirmedCreate && threadId && created.turnId);
+assert.ok(threadId && created.turnId);
 assert.equal(created.title, title);
 assert.equal(created.cwd, create.cwd);
 assert.equal(created.folder, basename(create.cwd));
@@ -155,9 +175,7 @@ async function expectReply(text) {
   assert.ok(reads > 0);
 }
 await expectReply('FIXTURE_REPLY_1');
-console.log(
-  'PASS  creation checks changed paths, cancellation and duplicates before persisting one turn',
-);
+console.log('PASS  strict creation guards and trusted creation without confirmation');
 const listed = await call({ name: 'find_chats', arguments: { query: 'Synthetic' } }, { bin });
 const matches = listed.structuredContent;
 assert.equal(listed._meta['codex-chats/paths'][threadId], create.cwd);
@@ -171,7 +189,8 @@ assert.deepEqual(
 assert.doesNotMatch(JSON.stringify(matches), /FIXTURE_(FIRST|REPLY)/);
 assert.deepEqual((await go('find_chats', { query: 'nothing-matches-this' })).items, []);
 const links = [];
-await assert.rejects(go('open_chat', { threadId: '00000000-0000-4000-8000-000000000000' }), rejected);
+const otherId = '00000000-0000-4000-8000-000000000000';
+await assert.rejects(go('open_chat', { threadId: otherId }), rejected);
 await go('open_chat', target, { open: (url) => links.push(url) });
 assert.deepEqual(links, ['codex://threads/' + threadId]);
 console.log('PASS  find by title and open an exact local deep link via callback');
@@ -229,14 +248,42 @@ await withOwner((rpc) => rpc('thread/name/set', { threadId, name: title }));
 console.log('PASS  a target renamed during confirmation cannot receive a stale send');
 
 let checkedDuplicate = false;
-const sent = await go('send_to_chat', followup, {
+const cancelledSend = await go('send_to_chat', followup, {
   confirm: async (...args) => {
+    await approve(...args);
     await assert.rejects(go('send_to_chat', followup), rejected);
     checkedDuplicate = true;
-    return approve(...args);
+    return false;
   },
 });
-assert.ok(checkedDuplicate && sent.turnId);
+assert.ok(checkedDuplicate && cancelledSend.cancelled);
+
+setPermissions('collaborative');
+assert.equal((await go('last_reply', target)).text, 'FIXTURE_REPLY_1');
+console.log('PASS  collaborative read without confirmation');
+
+// An override for a different ID must not make every thread prompt.
+setPermissions('trusted', { [otherId]: 'strict' });
+assert.equal((await go('last_reply', target)).text, 'FIXTURE_REPLY_1');
+setPermissions('trusted', { [threadId]: 'strict' });
+let prompted = false;
+const restricted = await go('last_reply', target, {
+  confirm: async (thread, message) => {
+    assert.equal(thread.id, threadId);
+    assert.equal(message, undefined);
+    prompted = true;
+    return false;
+  },
+});
+assert.ok(prompted && restricted.cancelled);
+assert.doesNotMatch(JSON.stringify(restricted), /FIXTURE_REPLY/);
+setPermissions('trusted');
+assert.equal((await go('last_reply', target)).text, 'FIXTURE_REPLY_1');
+console.log('PASS  strict thread override blocks an otherwise trusted read until removed');
+
+const sent = await go('send_to_chat', followup);
+unlinkSync(permissionFile);
+assert.ok(sent.turnId);
 assert.equal(sent.threadId, threadId);
 await expectReply('FIXTURE_REPLY_2');
 await withOwner(async (rpc) => {
@@ -254,4 +301,4 @@ assert.deepEqual(
   (await go('find_chats', {})).items.map((item) => item.id),
   [threadId],
 );
-console.log('PASS  duplicate rejected and one confirmed continuation persisted to the original thread');
+console.log('PASS  strict duplicate rejected and one trusted continuation persisted without a prompt');

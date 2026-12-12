@@ -20,7 +20,7 @@ agy plugin install https://github.com/lusunn111/agy-powertools-mods-codex-chats
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-unzip agy-powertools-mods-codex-chats-v0.3.0.zip
+unzip agy-powertools-mods-codex-chats-v0.4.0.zip
 agy plugin validate --strict ./agy-powertools-mods-codex-chats
 agy plugin install ./agy-powertools-mods-codex-chats
 ```
@@ -40,13 +40,27 @@ agy plugin install ./agy-powertools-mods-codex-chats
 | 查看侧边栏 | 列出本机分区与项目名称、ID 和项目所在分区 | `list_sidebar` |
 | 查找 | 按标题关键词、分区或项目查找，每页最多 24 条 | `find_chats` |
 | 在 Codex 打开 | 跳转到指定 ID 的本机对话 | `open_chat` |
-| 读取最近回复 | 确认后，读取最近一轮成功完成的最终文字，最多 4,000 个字符。末轮失败时显示状态 | `last_reply` |
-| 在原对话中继续 | 确认后，将消息追加到同一 ID 的空闲对话，保留已有上下文 | `send_to_chat` |
+| 读取最近回复 | 读取最近一轮成功完成的最终文字，最多 4,000 个字符。末轮失败时显示状态 | `last_reply` |
+| 在原对话中继续 | 将消息追加到同一 ID 的空闲对话，保留已有上下文 | `send_to_chat` |
 | 新建对话 | 填入已有目录的绝对路径、标题和首条消息。也可从原对话复用目录，独立开始 | `create_chat` |
 
-**发送之前**　核对目录、标题和 ID 尾号，特别是有同名对话时。新标题最多 60 字，消息最多 600 字和 12 行，面板计数按 UTF-16 计算。每次读取答复、发送和新建都会请求本机确认。弹窗默认取消，55 秒后失效。
+**发送之前**　核对目录、标题和 ID 尾号，特别是有同名对话时。新标题最多 60 字，消息最多 600 字和 12 行，面板计数按 UTF-16 计算。手动发送仍有面板内预览。是否弹出额外的 Mac 确认框取决于权限模式。
 
 **发送之后**　收到回合 ID 表示已提交。保持插件运行，稍后主动刷新最近回复。Codex 完成一轮回复后，它启动的外部作业仍可能在运行。关闭面板无法撤回已经提交的消息。
+
+## 本机权限
+
+点击面板顶部的模式名称，选择「严格」「协作」或「信任」。新安装且没有本机偏好时默认为**严格**。每次通过面板更改权限都需要一次独立的 Mac 确认，默认取消，55 秒后失效。
+
+| 模式 | 读取最近回复 | 续聊 | 新建 |
+| --- | --- | --- | --- |
+| 严格 | 确认 | 确认 | 确认 |
+| 协作 | 免确认 | 确认 | 确认 |
+| 信任 | 免确认 | 免确认 | 免确认 |
+
+- 进入项目或对话即可单独设置。已有对话依次采用对话、所属项目、本机默认模式。选择「继承」可移除单项设置。新建对话没有项目归属，始终采用本机默认模式，即使复用某个目录也一样。
+- 本机默认信任会允许调用该插件的宿主和智能体在所有未单独限制的本机对话中读取回复和提交消息，还能在已有目录新建对话。工具调用可以直接提交，可能消耗额度、运行命令或更改文件。请仅在信任所有相关工作区时启用。Codex 和 Antigravity 自身的权限检查不受影响。
+- 设置仅保存到本机的 `~/.gemini/antigravity/plugin_data/agy-powertools-mods-codex-chats/permissions.json`，包含模式和例外条目的 ID。文件缺失或无效时采用严格模式。更新插件会沿用设置。若要彻底撤销所有信任，可删除这一个偏好文件，重新打开面板即可看到严格模式。已提交的消息不会被撤回。
 
 ## 边界与故障处理
 
@@ -57,7 +71,7 @@ agy plugin install ./agy-powertools-mods-codex-chats
 
 ## 数据和权限
 
-- 本插件注册一个 stdio MCP 服务和一个 [MCP Apps 面板](https://antigravity.google/docs/mcp-apps/)。插件自身无外部请求、网络监听、后台常驻服务、Hook、额外数据库或遥测。运行时读取自己的文件，检查本机 Codex 程序和用户选定的目录。Codex 自行访问其配置、登录状态、历史记录和工作区。插件不直接读写聊天数据库、密钥串、Powertools 设置或应用程序包。
+- 本插件注册一个 stdio MCP 服务和一个 [MCP Apps 面板](https://antigravity.google/docs/mcp-apps/)。插件自身无外部请求、网络监听、后台常驻服务、Hook、额外数据库或遥测。仅保存上文说明的本机权限设置。运行时读取自己的文件，检查本机 Codex 程序和用户选定的目录。Codex 自行访问其配置、登录状态、历史记录和工作区。插件不直接读写聊天数据库、密钥串、Powertools 设置或应用程序包。
 - 为了显示桌面端的项目归属，插件通过系统 SQLite 工具以只读模式查询 `$CODEX_HOME/.codex-global-state.sqlite`（默认目录为 `~/.codex`）中的固定偏好键，仅用于定位当前侧边栏、读取分区排列、项目 ID 映射、顺序和对话归属。只有与本地 App Server 结果匹配的条目会显示。设置不可用或多个账号的布局无法区分时，跳过相应分区映射。插件不会根据目录名猜测归属。
 - 全局启用后，Antigravity 可在各工作区调用侧边栏查询和搜索。这些操作无需附加的 Mac 确认，可返回本机项目名、对话标题、分区、目录末级名、更新时间及 ID。完整目录通过工具结果的 `_meta` 提供给宿主用于同目录新建。新建请求和结果也含完整路径。请把宿主视为能够看到这些数据的应用。
 - 标题、消息、路径和获准读取的答复可能进入宿主记录或模型上下文。Codex 和 Antigravity 可能访问各自配置的模型服务与工具，域名由用户配置决定。发送会使用本机 Codex 的权限与额度，可能执行命令、修改文件或访问网络。插件拒绝需额外交互批准的工具请求。只在可信工作区和可信宿主使用。
@@ -69,7 +83,7 @@ agy plugin install ./agy-powertools-mods-codex-chats
 agy plugin uninstall agy-powertools-mods-codex-chats
 ```
 
-请先等已提交的回合结束。卸载移除 `~/.gemini/config/plugins/agy-powertools-mods-codex-chats/` 下的插件，保留 Codex 对话、Antigravity 历史和 Powertools。更新时可直接对新版本运行安装命令。
+请先等已提交的回合结束。卸载移除 `~/.gemini/config/plugins/agy-powertools-mods-codex-chats/` 下的插件，保留 Codex 对话、Antigravity 历史和 Powertools。如需清除保留的授权，请一并移除上文的权限文件。更新时可直接对新版本运行安装命令。
 
 ```sh
 node --test tests/*.test.mjs
