@@ -13,8 +13,9 @@
   --sub: var(--muted-foreground,light-dark(#616c76,#aab4be));
   --line: var(--border,light-dark(#e2e6e8,#3b4046));
   --soft: var(--secondary,light-dark(#f4f6f8,#272b31));
-  --action: light-dark(#086856,#8ee1cb);
-  --tint: light-dark(#e7f5ef,#193f37);
+  --action: light-dark(#252931,#e3e8f0);
+  --tint: light-dark(#edf1f6,#2b3240);
+  --accent: light-dark(#345bbc,#92b7ff);
   --alert: light-dark(#a33b16,#ffb28e);
   --alert-bg: light-dark(#fff1e9,#442c21);
   font: 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
@@ -53,13 +54,30 @@ input::placeholder,textarea::placeholder { color:var(--sub) }
 #new { padding:5px 9px; font-size:12px; gap:4px }
 #new svg { width:15px; height:15px }
 #local { color:var(--action); background:var(--tint); border-radius:12px; padding:2px 7px; font-size:11px }
-#lookup { border-bottom:1px solid var(--line); margin-bottom:5px }
+#modes { display:grid; grid-template-columns:2fr 3fr; padding:3px; border-radius:10px; background:var(--soft); margin-bottom:12px }
+#modes button { border:0; border-radius:7px; background:transparent; padding:5px 2px; color:var(--sub); font-size:12px }
+#modes button[aria-pressed="true"] { background:var(--bg); color:var(--ink); box-shadow:0 1px 3px #14213316; font-weight:600 }
+#modes button:not(:disabled):hover { color:var(--ink) }
+#directory { margin-top:12px }
+#scope { margin:0 0 10px -4px }
+#scopeName { font-size:15px; margin-bottom:10px; line-height:1.35 }
+#summary { display:block; margin:11px 0 3px; padding:0 4px 8px; border-bottom:1px solid var(--line) }
+#incomplete:not(:empty) { padding:8px 10px; background:var(--soft); border-radius:8px; margin-bottom:9px }
+.ptmod-group + .ptmod-group { border-top:1px solid var(--line); padding-top:8px; margin-top:8px }
+.ptmod-group button,.ptmod-group h3 { display:flex; align-items:center; justify-content:space-between; width:100%; border:0; text-align:left; padding:7px; gap:8px }
+.ptmod-group .ptmod-heading { font-size:13px; font-weight:620 }
+.ptmod-heading small { font-weight:400; margin-left:auto; white-space:nowrap }
+.ptmod-group .ptmod-entry { padding-left:14px; gap:9px; font-size:14px; font-weight:470 }
+.ptmod-entry span { flex:1; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.ptmod-entry small { font-weight:400; white-space:nowrap; font-size:11px }
+.ptmod-group svg { color:var(--sub) }
+.ptmod-group .ptmod-arrow { width:14px; height:14px; color:var(--sub) }
+.ptmod-group button:hover .ptmod-arrow,.ptmod-group button:hover small { color:var(--accent) }
+.ptmod-group .ptmod-folder { color:var(--accent) }
 .ptmod-search { position:relative; flex:1; min-width:0 }
 .ptmod-search svg { position:absolute; top:50%; transform:translateY(-50%); left:10px; color:var(--sub); pointer-events:none }
 #query { padding-left:32px; background:var(--soft); border-color:transparent }
 #search { flex:none }
-#section { width:auto; max-width:67%; padding:5px 3px; border:0; font-size:12px }
-#filters { margin:8px 0; gap:4px }
 .ptmod-chat {
   display:grid; grid-template-columns:minmax(0,1fr) auto 14px; gap:3px 8px;
   width:100%; justify-content:stretch; text-align:left; padding:10px 6px; border:0;
@@ -94,7 +112,7 @@ input::placeholder,textarea::placeholder { color:var(--sub) }
   #ptmod-codex { padding:11px }
   #local { display:none }
   #actions button { flex-basis:100% }
-  #section { max-width:100% }
+  .ptmod-group .ptmod-entry { padding-left:7px }
   #review button { flex:auto }
 }
 @media (max-width:245px) {
@@ -109,7 +127,7 @@ input::placeholder,textarea::placeholder { color:var(--sub) }
 <main id="ptmod-codex" data-agy-ext-root="ptmod-codex">
   <header>
     <div class="ptmod-inline">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14a4 4 0 0 1-4 4H9l-6 4V6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"/><path d="m8 7 3 3-3 3m5 0h3"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 18.5 4 21v-14a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4v7.5a4 4 0 0 1-4 4Z"/><path d="m8.5 8.5 2.5 2.5-2.5 2.5M13.5 13.5h3"/></svg>
       <h1 data-en="Codex Chats" data-zh="Codex 对话"></h1>
       <span id="local" data-en="Local" data-zh="本机"></span>
     </div>
@@ -119,6 +137,17 @@ input::placeholder,textarea::placeholder { color:var(--sub) }
     </button>
   </header>
   <section id="list">
+    <div id="modes" role="group">
+      <button id="recent" aria-pressed="false" data-en="Recent" data-zh="最近" disabled></button>
+      <button id="browse" aria-pressed="true" data-en="Sections &amp; projects" data-zh="分区与项目" disabled></button>
+    </div>
+    <div id="scoped" hidden>
+      <button id="scope" class="ptmod-link">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+        <span data-en="Sections &amp; projects" data-zh="分区与项目"></span>
+      </button>
+      <h2 id="scopeName" dir="auto"></h2>
+    </div>
     <form id="lookup">
       <div class="ptmod-inline">
         <div class="ptmod-search">
@@ -127,13 +156,16 @@ input::placeholder,textarea::placeholder { color:var(--sub) }
         </div>
         <button id="search" type="submit" data-en="Search" data-zh="搜索" disabled></button>
       </div>
-      <div class="ptmod-row" id="filters">
-        <select id="section" disabled><option value="" data-en="All sections" data-zh="全部分区"></option></select>
-        <small id="summary"></small>
-      </div>
     </form>
-    <div id="chats"></div>
-    <button id="more" data-en="Load more" data-zh="加载更多" hidden></button>
+    <div id="directory" hidden>
+      <p id="incomplete" class="ptmod-sub"></p>
+      <div id="groups"></div>
+    </div>
+    <div id="matches" hidden>
+      <small id="summary"></small>
+      <div id="chats"></div>
+      <button id="more" data-en="Load more" data-zh="加载更多" hidden></button>
+    </div>
   </section>
   <section id="detail" hidden>
     <div class="ptmod-row">
@@ -219,7 +251,7 @@ function localize(locale) {
   document.title = t('Codex Chats', 'Codex 对话');
   $('query').placeholder = t('Search local chats', '搜索本机对话');
   $('query').setAttribute('aria-label', $('query').placeholder);
-  $('section').setAttribute('aria-label', t('Filter by section', '按分区筛选'));
+  $('modes').setAttribute('aria-label', t('Browse chats', '浏览对话'));
   $('title').placeholder = t('Up to 60 characters', '最多 60 字');
   $('read').title = t('After approval on your Mac, the reply will appear in Antigravity.', '在 Mac 上确认后，回复会显示在 Antigravity 中。');
 }
@@ -241,12 +273,17 @@ const nowLabel = sec => {
     : d.toLocaleDateString(locale, {month:'short', day:'numeric', ...(d.getFullYear() !== now.getFullYear() ? {year:'numeric'} : {})});
 };
 const title = it => it.title || t('Untitled chat', '未命名对话');
-const identity = it => [it.section, it.folder, it.id.slice(-8)].filter(Boolean).join(' · ');
+const identity = it => {
+  const direct = it.section && it.project === '' && !it.projectId;
+  const place = it.project || (direct ? t('Section chat', '分区对话') : it.folder);
+  return [it.section, place, it.id.slice(-8)].filter(Boolean).join(' · ');
+};
 const unknown = () => t('Result unknown. Check Codex before trying again to avoid duplicates.', '结果未知，请先检查 Codex，避免重复操作。');
 const writing = name => name === 'send_to_chat' || name === 'create_chat';
 const pending = new Map(), drafts = new Map();
 let serial = 0, active = false, closed = false, busy = '', received = false;
 let items = [], filters = {}, next = null, target = null, creating = false, preview = null;
+let sections = [], projects = [], sidebarSource = '', mode = 'browse', pendingFilters = null;
 const post = message => window.parent.postMessage({jsonrpc:'2.0', ...message}, '*');
 function rpc(method, params, timeout = 45000) {
   return new Promise((resolve, reject) => {
@@ -310,15 +347,84 @@ function controls() {
   $('confirm').textContent = writing(busy) ? t('Waiting for Mac…', '等待 Mac 确认…') : t('Confirm on Mac', '请求本机确认');
   $('search').textContent = busy === 'find_chats' ? t('Searching…', '搜索中…') : t('Search', '搜索');
 }
-function renderList(data, append = false) {
-  if (!Array.isArray(data?.items)) throw Error(t('Missing chat list.', '未收到对话列表。'));
-  const sel = $('section');
-  if (Array.isArray(data.sections) && (!append || data.sections.length)) {
-    sel.replaceChildren(new Option(t('All sections', '全部分区'), ''));
-    for (const s of data.sections) if (s?.id) sel.add(new Option(s.name || s.id, s.id));
-    sel.value = filters.sectionId || '';
-    if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+function icon(path, className) {
+  const svg = $('back').querySelector('svg').cloneNode(true);
+  svg.querySelector('path').setAttribute('d', path);
+  if (className) svg.classList.add(className);
+  return svg;
+}
+const arrow = () => icon('m9 6 6 6-6 6', 'ptmod-arrow');
+const scoped = () => !!(filters.sectionId || filters.projectId);
+function updateMode() {
+  const browsing = mode === 'browse';
+  show('directory', browsing);
+  show('matches', !browsing);
+  show('modes', !scoped());
+  show('scoped', scoped());
+  $('browse').setAttribute('aria-pressed', String(browsing));
+  $('recent').setAttribute('aria-pressed', String(!browsing));
+  const project = projects.find(p => p.id === filters.projectId);
+  const section = sections.find(s => s.id === (filters.sectionId || project?.sectionId));
+  const name = [section?.name, project?.name].filter(Boolean).join('  /  ');
+  $('scopeName').textContent = name || t('Selected chats', '所选对话');
+  $('query').placeholder = scoped() ? t('Search these chats', '搜索范围内的对话') : t('Search all chats', '搜索全部对话');
+  $('query').setAttribute('aria-label', $('query').placeholder);
+}
+function renderDirectory() {
+  $('groups').replaceChildren();
+  $('incomplete').textContent = sidebarSource === 'codex'
+    ? t('Some desktop project assignments are unavailable.', '部分项目的桌面分区归属不可用。') : '';
+  const groups = new Map(sections.map(section => [section.id, {section, folders:[], direct:[]}]));
+  const loose = {folders:[], direct:[]};
+  // Build from the full sidebar snapshot, even for projects with no recent chats.
+  for (const project of projects) (groups.get(project.sectionId) || loose).folders.push(project);
+  for (const item of items) {
+    if (item.sectionId && !item.projectId && !item.project) groups.get(item.sectionId)?.direct.push(item);
   }
+  if (loose.folders.length) groups.set(null, loose);
+  for (const {section, folders, direct} of groups.values()) {
+    const group = element('section', '', 'ptmod-group');
+    if (section) {
+      const select = element('button', '', 'ptmod-heading');
+      select.dataset.section = section.id;
+      select.append(element('span', section.name || section.id), element('small', t('All chats', '全部对话')), arrow());
+      select.onclick = () => find(false, {sectionId:section.id});
+      group.append(select);
+    } else {
+      group.append(element('h3', sidebarSource === 'desktop'
+        ? t('Projects without a section', '未分区项目') : t('Projects', '项目'), 'ptmod-heading'));
+    }
+    for (const project of folders) {
+      const select = element('button', '', 'ptmod-entry');
+      select.dataset.project = project.id;
+      select.title = project.name || project.id;
+      select.append(icon('M3 8V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z', 'ptmod-folder'), element('span', select.title), arrow());
+      const scope = {projectId:project.id};
+      if (section) scope.sectionId = section.id;
+      select.onclick = () => find(false, scope);
+      group.append(select);
+    }
+    // Preview only recent direct chats. The section heading fetches every page.
+    for (const item of direct.slice(0, 2)) {
+      const select = element('button', '', 'ptmod-entry');
+      select.dataset.id = item.id;
+      select.title = [title(item), item.cwd, item.id].filter(Boolean).join('\n');
+      select.append(icon('M21 14a4 4 0 0 1-4 4H9l-6 4V6a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z'),
+        element('span', title(item)), element('small', t('Section chat', '分区对话')), arrow());
+      select.onclick = () => detail(item);
+      group.append(select);
+    }
+    $('groups').append(group);
+  }
+  if (!groups.size) $('groups').append(element('div', t('No sections or projects found. Try Recent.', '未找到分区或项目，可切换到“最近”。'), 'ptmod-empty'));
+}
+function renderList(data, append = false, view = 'auto') {
+  if (!Array.isArray(data?.items)) throw Error(t('Missing chat list.', '未收到对话列表。'));
+  if (Array.isArray(data.sections)) sections = data.sections.filter(s => s?.id);
+  if (Array.isArray(data.projects)) projects = data.projects.filter(p => p?.id);
+  if (data.sidebarSource) sidebarSource = data.sidebarSource;
+  const directoryAvailable = sections.length || projects.length;
+  mode = view === 'auto' ? (directoryAvailable && !scoped() && !filters.query ? 'browse' : 'recent') : view;
   const map = new Map(append ? items.map(it => [it.id, it]) : []);
   for (const it of data.items) if (typeof it?.id === 'string' && it.id) map.set(it.id, it);
   items = [...map.values()];
@@ -331,9 +437,7 @@ function renderList(data, append = false) {
     b.title = [title(it), it.cwd, it.id].filter(Boolean).join('\n');
     const name = element('span', title(it));
     name.dir = 'auto';
-    const arrow = $('back').querySelector('svg').cloneNode(true);
-    arrow.style.transform = 'rotate(180deg)';
-    b.append(name, element('time', nowLabel(it.updatedAt)), element('small', identity(it)), arrow);
+    b.append(name, element('time', nowLabel(it.updatedAt)), element('small', identity(it)), arrow());
     b.onclick = () => { if (active && !busy) detail(it) };
     $('chats').append(b);
   }
@@ -341,28 +445,45 @@ function renderList(data, append = false) {
     ? t('No matches on this page. Try loading more.', '本页没有匹配项，可加载下一页。')
     : t('No matches. Try another search or section.', '暂无匹配对话，请试试其他关键词或分区。'), 'ptmod-empty'));
   show('more', !!next);
+  if (!scoped() && !filters.query) renderDirectory();
+  else $('groups').replaceChildren();
+  updateMode();
   note();
 }
-async function find(append = false) {
+function switchView(view) {
+  if (busy || !active) return;
+  if (scoped() || filters.query || !received) return find(false, {}, view);
+  mode = view;
+  updateMode();
+  note();
+}
+function searchArgs() {
+  const args = {...filters};
+  const query = $('query').value.trim();
+  if (query) args.query = query;
+  else delete args.query;
+  return args;
+}
+async function find(append = false, scope = searchArgs(), view = 'recent') {
   if (!active || busy || target || creating) return;
   received = true;
-  const args = append ? {...filters, cursor:next} : {};
-  if (!append) {
-    if ($('query').value.trim()) args.query = $('query').value.trim();
-    if ($('section').value) args.sectionId = $('section').value;
-  }
+  const args = append ? {...filters, cursor:next} : scope;
   busy = 'find_chats';
   controls();
   note();
   try {
     const data = await tool(busy, args);
     if (closed) return;
-    if (!append) filters = args;
-    renderList(data, append);
+    if (!Array.isArray(data?.items)) throw Error(t('Missing chat list.', '未收到对话列表。'));
+    if (!append) {
+      filters = args;
+      $('query').value = args.query || '';
+    }
+    renderList(data, append, view);
+    if (!append) window.scrollTo(0, 0);
   } catch (err) {
     if (closed) return;
     $('query').value = filters.query || '';
-    $('section').value = filters.sectionId || '';
     note(err.message, true);
   } finally { busy = ''; controls() }
 }
@@ -422,12 +543,13 @@ $('back').onclick = () => {
   show('list', true);
   note();
   controls();
-  const previous = [...$('chats').children].find(b => b.dataset.id === ref);
+  const previous = [...$(mode === 'browse' ? 'directory' : 'chats').querySelectorAll('button[data-id]')].find(b => b.dataset.id === ref);
   (previous || $('new')).focus();
-  if (!received) find();
+  if (!received) find(false, {}, 'auto');
 };
 $('lookup').onsubmit = event => { event.preventDefault(); find() };
-$('section').onchange = () => find();
+$('browse').onclick = $('scope').onclick = () => switchView('browse');
+$('recent').onclick = () => switchView('recent');
 $('more').onclick = () => find(true);
 $('new').onclick = () => detail(null, true);
 $('sameFolder').onclick = () => detail(target, true);
@@ -483,7 +605,7 @@ async function act(name) {
       drafts.delete(draftKey());
       if (creating) {
         const created = {id:data.threadId, title:data.title || args.title, cwd:data.cwd || args.cwd, folder:data.folder, updatedAt:Date.now()/1000};
-        if (!filters.sectionId && !filters.query) renderList({items:[created, ...items], nextCursor:next});
+        if (!scoped() && !filters.query) renderList({items:[created, ...items], nextCursor:next}, false, 'recent');
         detail(created);
       } else {
         $('message').value = '';
@@ -534,22 +656,31 @@ window.addEventListener('message', event => {
   // Antigravity reuses one tab for repeated searches. Preserve an open draft.
   if (msg.method === 'ui/notifications/tool-input' && !target && !creating && !busy) {
     received = true;
-    filters = {};
-    $('query').value = '';
-    $('section').value = '';
+    pendingFilters = {};
     const args = msg.params?.arguments || {};
-    if (typeof args.query === 'string') filters.query = $('query').value = args.query;
-    if (typeof args.sectionId === 'string') filters.sectionId = args.sectionId;
+    for (const key of ['query', 'sectionId', 'projectId']) {
+      if (typeof args[key] === 'string' && args[key]) pendingFilters[key] = args[key];
+    }
   }
   if (msg.method === 'ui/notifications/tool-result' && !target && !creating && !busy) {
     try {
       const data = dataOf(msg.params);
-      if (Array.isArray(data.items)) { received = true; renderList(data) }
+      if (Array.isArray(data.items)) {
+        received = true;
+        filters = pendingFilters || {};
+        $('query').value = filters.query || '';
+        sections = [];
+        projects = [];
+        sidebarSource = '';
+        renderList(data);
+        window.scrollTo(0, 0);
+      }
     } catch (err) { received = true; note(err.message, true) }
+    finally { pendingFilters = null }
   }
 });
 rpc('ui/initialize', {
-  appInfo:{name:'codex-chats',version:'0.2.0'},
+  appInfo:{name:'codex-chats',version:'0.3.0'},
   appCapabilities:{}, protocolVersion:'2026-01-26'
 }, 8000).then(result => {
   if (closed) return;
@@ -559,7 +690,7 @@ rpc('ui/initialize', {
   controls();
   note();
   post({method:'ui/notifications/initialized', params:{}});
-  setTimeout(() => { if (!received && !closed && !target && !creating) find() }, 900);
+  setTimeout(() => { if (!received && !closed && !target && !creating) find(false, {}, 'auto') }, 900);
 }).catch(() => {
   if (!closed) note(t('Could not connect to Antigravity. Reopen this panel.', '未能连接 Antigravity，请重新打开面板。'), true);
 });

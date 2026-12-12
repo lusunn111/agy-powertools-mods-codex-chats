@@ -15,8 +15,8 @@ h2{font-size:15px;margin:0 0 11px 2px;font-weight:600}footer{font-size:12px;colo
 function host({ html, locale, theme, fallback }) {
   const zh = locale === 'zh-CN';
   const titles = zh
-    ? ['01　查找本机对话', '02　续聊或读取回复', '03　同目录新建对话']
-    : ['01　Find a local chat', '02　Read or continue', '03　Start a separate chat'];
+    ? ['01　按分区和项目浏览', '02　续聊或读取回复', '03　同目录新建对话']
+    : ['01　Browse sections and projects', '02　Read or continue', '03　Start a separate chat'];
   document.querySelectorAll('h2').forEach((el, i) => {
     el.textContent = titles[i];
   });
@@ -32,6 +32,9 @@ function host({ html, locale, theme, fallback }) {
     id: 'demo-5bda9f1' + i,
     title,
     section: i === 4 ? design : research,
+    sectionId: i === 4 ? 'studio' : 'lab',
+    projectId: [null, 'map', 'map', 'books', 'color'][i],
+    project: ['', 'Atlas', 'Atlas', zh ? '文献库' : 'Reading list', 'Studio'][i],
     folder: ['Notes', 'Atlas', 'Atlas', 'Library', 'Studio'][i],
     updatedAt: new Date().setHours(14 - i, 30 + i, 0, 0) / 1000,
   }));
@@ -39,26 +42,48 @@ function host({ html, locale, theme, fallback }) {
     { id: 'lab', name: research },
     { id: 'studio', name: design },
   ];
+  const projects = [
+    { id: 'map', name: 'Atlas', sectionId: 'lab' },
+    { id: 'books', name: zh ? '文献库' : 'Reading list', sectionId: 'lab' },
+    { id: 'color', name: 'Studio', sectionId: 'studio' },
+    { id: 'print', name: zh ? '排版与印刷' : 'Print layouts', sectionId: 'studio' },
+    { id: 'empty', name: zh ? '草稿箱' : 'Drafts', sectionId: null },
+  ];
   const paths = Object.fromEntries(
     items.slice(0, -1).map((it) => [it.id, '/Users/demo/Projects/' + it.folder]),
   );
   function result(args = {}) {
     const rows = args.cursor
-      ? [items[0], { id: 'demo-00aac000', title: '<img onerror=alert(1)>', cwd: '/tmp/demo' }]
+      ? args.projectId === 'map'
+        ? [{ ...items[1], id: 'demo-extra', title: items[1].title + ' II' }]
+        : [items[0], { id: 'demo-00aac000', title: '<img onerror=alert(1)>', cwd: '/tmp/demo' }]
       : items.filter(
           (it) =>
             (!args.query || it.title.includes(args.query)) &&
-            (!args.sectionId || it.section === sections.find((s) => s.id === args.sectionId).name),
+            (!args.sectionId || it.sectionId === args.sectionId) &&
+            (!args.projectId || it.projectId === args.projectId),
         );
     return {
       _meta: { 'codex-chats/paths': paths },
       structuredContent: {
         items: rows,
         sections,
-        nextCursor: args.cursor || args.sectionId || args.query ? null : 'cursor-2',
+        projects,
+        sidebarSource: window.source || 'desktop',
+        nextCursor:
+          !args.cursor &&
+          (args.projectId === 'map' || (!args.sectionId && !args.projectId && !args.query))
+            ? 'cursor-2'
+            : null,
       },
     };
   }
+  window.invoke = (args) => {
+    const frame = document.querySelector('iframe').contentWindow;
+    const send = (method, params) => frame.postMessage({ jsonrpc: '2.0', method, params }, '*');
+    send('ui/notifications/tool-input', { arguments: args });
+    send('ui/notifications/tool-result', result(args));
+  };
   window.log = [];
   window.cancel = true;
   window.hold = false;
@@ -110,8 +135,8 @@ function host({ html, locale, theme, fallback }) {
   try {
     for (const [locale, theme, fallback] of [
       ['zh-CN', 'light', false],
-      ['en-GB', 'light', false],
-      ['en-US', 'dark', true],
+      ['en-US', 'light', false],
+      ['en-GB', 'dark', true],
     ]) {
       const zh = locale === 'zh-CN';
       const page = await browser.newPage({
@@ -138,6 +163,9 @@ function host({ html, locale, theme, fallback }) {
       const newMessage = zh
         ? '对比不同设备上的首屏加载时间。先整理测试方案，等我确认后再执行。'
         : 'Compare initial load times across devices. Draft a test plan and wait for my approval before running it.';
+      await visible(b, 'directory');
+      await click(b, 'recent');
+      await click(c, 'recent');
       await row(b, 1);
       await click(b, 'read');
       await visible(b, 'replyBlock');
@@ -148,13 +176,25 @@ function host({ html, locale, theme, fallback }) {
       await fill(c, 'title', newTitle);
       await fill(c, 'message', newMessage);
       await page.mouse.move(0, 0);
-      await c.locator('h2').click();
+      await c.locator('#target').click();
       assert.equal(await a.locator('h1').textContent(), zh ? 'Codex 对话' : 'Codex Chats');
       assert.equal(await a.locator('#chats button').count(), 5);
-      await page.screenshot({ path: path.join(__dirname, locale + '.png') });
+      assert.equal(await a.locator('#browse').getAttribute('aria-pressed'), 'true');
+      assert.equal(await a.locator('#groups button[data-project]').count(), 5);
+      assert.deepEqual(
+        await a
+          .locator('#groups button[data-project]')
+          .evaluateAll((rows) => rows.map((b) => b.dataset.project)),
+        ['map', 'books', 'color', 'print', 'empty'],
+      );
+      assert.equal(await a.locator('#groups button[data-id]').count(), 1);
+      if (process.env.UPDATE_SCREENSHOTS === '1' && theme === 'light') {
+        await page.screenshot({ path: path.join(__dirname, '..', 'docs', locale + '.png') });
+      }
       for (const width of [360, 286, 240]) {
         await page.evaluate(
-          (width) => document.querySelectorAll('iframe').forEach((f) => (f.style.width = width + 'px')),
+          (width) =>
+            document.querySelectorAll('iframe').forEach((f) => (f.style.width = width + 'px')),
           width,
         );
         for (const f of [a, b, c])
@@ -216,6 +256,50 @@ function host({ html, locale, theme, fallback }) {
       assert.deepEqual(await last(), { name: 'open_chat', arguments: { threadId: 'demo-12345678' } });
       await click(c, 'back');
       assert.equal(await c.locator('#chats button').count(), 6);
+      // The complete project list comes from the sidebar, not just the first page.
+      const project = (id) => a.locator('button[data-project="' + id + '"]').click();
+      const section = (id) => a.locator('button[data-section="' + id + '"]').click();
+      const checkScope = async (args, count) => {
+        await visible(a, 'scoped');
+        await a.locator('#search:enabled').waitFor();
+        assert.equal(await a.locator('#chats button').count(), count);
+        assert.deepEqual(await last(), { name: 'find_chats', arguments: args });
+      };
+      const directory = async () => {
+        await click(a, 'scope');
+        await visible(a, 'directory');
+      };
+      await a.locator('#groups button[data-id]').first().click();
+      assert.ok(
+        (await a.locator('#targetMeta').textContent()).includes(zh ? '分区对话' : 'Section chat'),
+      );
+      await click(a, 'back');
+      await project('print');
+      await checkScope({ sectionId: 'studio', projectId: 'print' }, 0);
+      await directory();
+      await project('empty');
+      await checkScope({ projectId: 'empty' }, 0);
+      await directory();
+      await section('lab');
+      await checkScope({ sectionId: 'lab' }, 4);
+      assert.ok((await a.locator('#chats').textContent()).includes('Atlas'));
+      assert.ok((await a.locator('#chats').textContent()).includes(zh ? '分区对话' : 'Section chat'));
+      await directory();
+      await project('map');
+      const scoped = { sectionId: 'lab', projectId: 'map' };
+      await checkScope(scoped, 2);
+      const query = zh ? '渲染' : 'rendering';
+      await fill(a, 'query', query);
+      await click(a, 'search');
+      await checkScope({ ...scoped, query }, 1);
+      await click(a, 'more');
+      await checkScope({ ...scoped, query, cursor: 'cursor-2' }, 2);
+      await row(a, 1);
+      await click(a, 'back');
+      assert.equal(await value(a, 'query'), query);
+      await directory();
+      assert.equal(await value(a, 'query'), '');
+      await click(a, 'recent');
       await click(a, 'more');
       await a.getByText('<img onerror=alert(1)>', { exact: true }).waitFor();
       assert.equal(await a.locator('img').count(), 0);
@@ -225,7 +309,8 @@ function host({ html, locale, theme, fallback }) {
       assert.equal(await value(a, 'cwd'), '/tmp/demo');
       await click(a, 'back');
       await click(a, 'back');
-      await a.locator('#section').selectOption('studio');
+      await click(a, 'browse');
+      await section('studio');
       await a.locator('#chats button').nth(1).waitFor({ state: 'detached' });
       assert.equal(await a.locator('#chats button').count(), 1);
       await row(a, 0);
@@ -240,6 +325,25 @@ function host({ html, locale, theme, fallback }) {
         name: 'find_chats',
         arguments: { query: 'no-result', sectionId: 'studio' },
       });
+      // Reused tabs accept section and project filters separately or together.
+      for (const args of [
+        { projectId: 'map' },
+        { sectionId: 'lab' },
+        { sectionId: 'lab', projectId: 'map' },
+      ]) {
+        const marker = args.projectId ? 'Atlas' : zh ? '研究' : 'Research';
+        await page.evaluate((args) => window.invoke(args), args);
+        await a.locator('#scopeName').filter({ hasText: marker }).waitFor();
+        assert.equal(await value(a, 'query'), '');
+        await click(a, 'search');
+        await checkScope(args, args.projectId ? 2 : 4);
+      }
+      await page.evaluate(() => {
+        window.source = 'codex';
+        window.invoke({});
+      });
+      await visible(a, 'incomplete');
+      assert.ok((await a.locator('#incomplete').textContent()).length > 0);
       // A second invocation by the host must refresh the existing panel tab.
       await page.evaluate(() => {
         const frame = document.querySelector('iframe').contentWindow;

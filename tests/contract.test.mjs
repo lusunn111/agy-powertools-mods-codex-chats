@@ -52,6 +52,7 @@ test('Manifest, MCP entrypoints and packaged HTML use the same version and resou
     'create_chat',
     'find_chats',
     'last_reply',
+    'list_sidebar',
     'open_chat',
     'send_to_chat',
   ]);

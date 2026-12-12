@@ -4,7 +4,7 @@
 
 在 **Antigravity** 里找到 Mac 上已有的 **Codex 对话**，查看它最后一次答复，或把下一条消息发回原对话。需要长期跟进的新事项，可以沿用工作目录，另开一个有独立标题和历史的 Codex 对话。
 
-![从搜索、续聊到同目录新建的三个面板状态，使用模拟数据](docs/zh-CN.png)
+![从分区与项目、续聊到同目录新建的三个面板状态，使用模拟数据](docs/zh-CN.png)
 
 ## 安装
 
@@ -20,7 +20,7 @@ agy plugin install https://github.com/lusunn111/agy-powertools-mods-codex-chats
 
 ```sh
 shasum -a 256 -c SHA256SUMS
-unzip agy-powertools-mods-codex-chats-v0.2.0.zip
+unzip agy-powertools-mods-codex-chats-v0.3.0.zip
 agy plugin validate --strict ./agy-powertools-mods-codex-chats
 agy plugin install ./agy-powertools-mods-codex-chats
 ```
@@ -31,11 +31,14 @@ agy plugin install ./agy-powertools-mods-codex-chats
 
 ## 用法
 
+打开「分区与项目」后，点击分区右侧的「全部对话」可以同时查看直属对话和分区内项目的对话。点击文件夹仅查看该项目。空项目也会列出。「最近」按更新时间展示对话，输入关键词可在当前范围内搜索标题。
+
 可以直接在 Antigravity 里说「用 Codex Chats 找标题含『地图』的本机对话，先列出候选，等我选」。也可以直接操作面板。
 
 | 操作 | 结果 | MCP 工具 |
 | --- | --- | --- |
-| 查找 | 按标题关键词、直属分区查找，每页最多 24 条 | `find_chats` |
+| 查看侧边栏 | 列出本机分区与项目名称、ID 和项目所在分区 | `list_sidebar` |
+| 查找 | 按标题关键词、分区或项目查找，每页最多 24 条 | `find_chats` |
 | 在 Codex 打开 | 跳转到指定 ID 的本机对话 | `open_chat` |
 | 读取最近回复 | 确认后，读取最近一轮成功完成的最终文字，最多 4,000 个字符。末轮失败时显示状态 | `last_reply` |
 | 在原对话中继续 | 确认后，将消息追加到同一 ID 的空闲对话，保留已有上下文 | `send_to_chat` |
@@ -47,15 +50,16 @@ agy plugin install ./agy-powertools-mods-codex-chats
 
 ## 边界与故障处理
 
-- 插件使用 [Codex App Server](https://learn.chatgpt.com/docs/app-server) 的本机标准输入输出接口，查询当前账号可见的非归档交互会话。桌面端可能需要刷新。云端聊天、置顶顺序、项目分区继承和正在运行的回合接管不在支持范围。分区筛选找不到时，切回「全部分区」按标题搜索。
+- 插件使用 [Codex App Server](https://learn.chatgpt.com/docs/app-server) 的本机标准输入输出接口，查询当前账号可见的非归档交互会话。桌面端可能需要刷新。云端聊天、远程主机、完整置顶顺序和正在运行的回合接管不在支持范围。新建时复用目录不会自动绑定原项目。
 - 如果原对话仍由另一进程持有写锁，界面即使显示空闲也可能拒绝续聊。请点「在 Codex 打开」手动继续。插件不会强制解锁、另建替代会话或自动重发。遇到超时或新建后首条消息失败，先到 Codex 核对。
-- 优先使用 ChatGPT.app 内置 Codex，然后检查 Homebrew 与 PATH。两个应用应使用同一账号和同一 Codex 配置目录。若版本不支持 `threadSection/list`，仍可搜索全部分区。
+- 优先使用 ChatGPT.app 内置 Codex，然后检查 Homebrew 与 PATH。两个应用应使用同一账号和同一 Codex 配置目录。分区来自 `threadSection/list`，项目名称来自实验性 [project/list 接口](https://github.com/openai/codex/blob/rust-v0.177.1/codex-rs/app-server-protocol/src/protocol/v2/project.rs)。分区和项目之间的对应关系依赖桌面端的偏好格式，更新后可能变化。遇到不兼容时，可切换到「最近」按标题查找。
 - 这是适用于 macOS 的社区项目。已核对 Powertools 2.20.3 的本机发现机制和 agy 1.5.20 的安装流程。Codex 0.177.1、0.177.3 通过隔离的真实 App Server 测试，模型由本地回环服务模拟。双语界面在模拟宿主中验证。系统确认、窗口切换和真实模型执行仍取决于桌面环境。
 
 ## 数据和权限
 
 - 本插件注册一个 stdio MCP 服务和一个 [MCP Apps 面板](https://antigravity.google/docs/mcp-apps/)。插件自身无外部请求、网络监听、后台常驻服务、Hook、额外数据库或遥测。运行时读取自己的文件，检查本机 Codex 程序和用户选定的目录。Codex 自行访问其配置、登录状态、历史记录和工作区。插件不直接读写聊天数据库、密钥串、Powertools 设置或应用程序包。
-- 全局启用后，Antigravity 可在各工作区调用搜索。搜索无需附加的 Mac 确认，并返回标题、分区、目录末级名、更新时间及 ID。完整目录通过工具结果的 `_meta` 提供给宿主用于同目录新建。新建请求和结果也含完整路径。请把宿主视为能够看到这些数据的应用。
+- 为了显示桌面端的项目归属，插件通过系统 SQLite 工具以只读模式查询 `$CODEX_HOME/.codex-global-state.sqlite`（默认目录为 `~/.codex`）中的固定偏好键，仅用于定位当前侧边栏、读取分区排列、项目 ID 映射、顺序和对话归属。只有与本地 App Server 结果匹配的条目会显示。设置不可用或多个账号的布局无法区分时，跳过相应分区映射。插件不会根据目录名猜测归属。
+- 全局启用后，Antigravity 可在各工作区调用侧边栏查询和搜索。这些操作无需附加的 Mac 确认，可返回本机项目名、对话标题、分区、目录末级名、更新时间及 ID。完整目录通过工具结果的 `_meta` 提供给宿主用于同目录新建。新建请求和结果也含完整路径。请把宿主视为能够看到这些数据的应用。
 - 标题、消息、路径和获准读取的答复可能进入宿主记录或模型上下文。Codex 和 Antigravity 可能访问各自配置的模型服务与工具，域名由用户配置决定。发送会使用本机 Codex 的权限与额度，可能执行命令、修改文件或访问网络。插件拒绝需额外交互批准的工具请求。只在可信工作区和可信宿主使用。
 - 反馈问题前请移除真实对话内容、路径、ID 和凭据。请勿公开粘贴原始日志。
 
@@ -65,10 +69,10 @@ agy plugin install ./agy-powertools-mods-codex-chats
 agy plugin uninstall agy-powertools-mods-codex-chats
 ```
 
-请先等已提交的回合结束。卸载移除 `~/.gemini/config/plugins/agy-powertools-mods-codex-chats/` 下的插件，保留 Codex 对话、Antigravity 历史和 Powertools。更新时可先卸载再安装新版本。
+请先等已提交的回合结束。卸载移除 `~/.gemini/config/plugins/agy-powertools-mods-codex-chats/` 下的插件，保留 Codex 对话、Antigravity 历史和 Powertools。更新时可直接对新版本运行安装命令。
 
 ```sh
-node --test tests/contract.test.mjs
+node --test tests/*.test.mjs
 node tests/integration.mjs
 agy plugin validate --strict .
 ```

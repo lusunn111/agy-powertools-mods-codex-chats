@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#163a38"/><g fill="none" stroke="#d7faf0" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 29h-5V11h24v7"/><path d="M19 20h19v14h-9l-7 5v-5h-3z"/><path d="M16 16h9"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <title>Codex Chats</title>
+  <style>
+    svg { color: #393c43 }
+    @media (prefers-color-scheme: dark) { svg { color: #e0e2e6 } }
+  </style>
+  <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65">
+    <path d="M8 18.5 4 21v-14a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4v7.5a4 4 0 0 1-4 4Z"/>
+    <path d="m8.5 8.5 2.5 2.5-2.5 2.5M13.5 13.5h3"/>
+  </g>
+</svg>
